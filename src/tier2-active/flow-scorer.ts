@@ -268,6 +268,9 @@ export function createFlowScorer(options: FlowScorerOptions = {}): FlowScorer {
   const maxSessions = Math.max(100, Math.floor(options.maxSessions ?? 10_000) || 10_000);
   const { wall: clock, mono: monoClock } = resolveIntervalClock(options);
   const sessions = new Map<string, SessionState>();
+  // Sequence for never-equal signatures of page-size-less attempts
+  // (C-ABT03R RC-3, in observe below).
+  let noSizeSignatureSeq = 0;
 
   const isExemptSafe = (sessionKey: string): boolean => {
     if (!options.isExempt) return false;
@@ -378,7 +381,18 @@ export function createFlowScorer(options: FlowScorerOptions = {}): FlowScorer {
     }
     const state = liveState(sessionKey);
     const { routeClass, status } = event;
-    const signature = `${routeClass}:${event.pageSizeRequested ?? ""}`;
+    // C-ABT03R RC-3: an attempt with no pageSizeRequested used to
+    // collapse to the same signature as the rejected attempt
+    // ("list:"), so every later page-size-less attempt was misread
+    // as an auto-retry of the 429'd one and post-429 persistence
+    // never accrued. Give such attempts a never-equal sentinel
+    // signature - unique per observation - so the signature cannot
+    // match a previous rejection and persistence accrues as it
+    // does for sized attempts.
+    const signature =
+      event.pageSizeRequested === undefined
+        ? `${routeClass}:\u0000nosize:${++noSizeSignatureSeq}`
+        : `${routeClass}:${event.pageSizeRequested}`;
 
     // Persistence is judged BEFORE this event's own status is folded in:
     // the 429 itself is the probe; attempts after it are the persistence.

@@ -120,6 +120,18 @@ export interface CreateDecoyTripwireOptions {
    * false for that event (herd-detector callback discipline).
    */
   isDecoyResource?: (resourceId: number | string) => boolean;
+  /**
+   * Hard cap on distinct identities tracked at once (C-JK10 GAP-1,
+   * R5 discipline for Tier S signal state). Before this cap existed,
+   * `touches` + `seenIdentities` grew without bound for the life of
+   * the process. Same convention as the herd detector and the CUSUM
+   * tripwire: default 2000, minimum 10. When a new identity would
+   * exceed the cap, the least recently active identity is evicted
+   * whole (seen entry + touch record) - signal state loses the
+   * stalest signal, never refuses an event. Identities at or under
+   * the cap behave exactly as before.
+   */
+  maxIdentities?: number;
 }
 
 export interface DecoyTripwireObservation {
@@ -196,6 +208,14 @@ export interface DecoyTripwireInstance {
   evaluateIdentity(identity: string): DecoyTripwireSignal;
   /** State summary. */
   snapshot(): DecoyTripwireSnapshot;
+  /**
+   * Drop all tracked state (seen identities, touch records, counters)
+   * - the reset discipline C-JK10 GAP-1 found missing. Restart
+   * semantics are otherwise: state is per-process memory and a
+   * restart forgets it (corroboration counts restart from zero; a
+   * restart is an infrastructure event, never a taint expiry).
+   */
+  reset(): void;
 }
 
 /** Named error thrown for every invalid decoy-tripwire input. */
@@ -261,11 +281,22 @@ export function createDecoyTripwire(
     fail("isDecoyResource must be a function");
   }
   const enabled = options.decoyResourceIds !== undefined || isDecoyResource !== undefined;
+  const maxIdentities = Math.max(10, Math.floor(options.maxIdentities ?? 2000) || 2000);
 
+  // Both structures are kept in least-recently-active-first order
+  // (delete + re-insert on activity) so the C-JK10 GAP-1 cap can evict
+  // the eldest identity whole.
   const seenIdentities = new Set<string>();
   const touches = new Map<string, TouchRecord>();
   let totalDecoyTouches = 0;
   let totalRequestsSeen = 0;
+
+  function evictEldestIdentity(): void {
+    const eldest = seenIdentities.values().next().value as string | undefined;
+    if (eldest === undefined) return;
+    seenIdentities.delete(eldest);
+    touches.delete(eldest);
+  }
 
   function isDecoy(resourceId: number | string): boolean {
     if (decoyIds.has(resourceId)) return true;
@@ -292,7 +323,16 @@ export function createDecoyTripwire(
       return { status: "invalid_ts", counted: false, decoy: false, touchCount: 0 };
     }
     totalRequestsSeen++;
-    seenIdentities.add(identity);
+    if (seenIdentities.has(identity)) {
+      // Refresh LRU position.
+      seenIdentities.delete(identity);
+      seenIdentities.add(identity);
+    } else {
+      // C-JK10 GAP-1: enforce the identity hard cap before admitting
+      // a new identity (LRU eviction of the eldest, whole).
+      while (seenIdentities.size >= maxIdentities) evictEldestIdentity();
+      seenIdentities.add(identity);
+    }
     const decoy = isDecoy(event.resourceId);
     if (!decoy) {
       return { status: "recorded", counted: true, decoy: false, touchCount: 0 };
@@ -301,6 +341,9 @@ export function createDecoyTripwire(
     const existing = touches.get(identity);
     if (existing) {
       existing.touchCount++;
+      // Refresh LRU position in the touches map as well.
+      touches.delete(identity);
+      touches.set(identity, existing);
       return { status: "recorded", counted: true, decoy: true, touchCount: existing.touchCount };
     }
     touches.set(identity, { touchCount: 1, firstTouchAt: event.ts });
@@ -377,5 +420,12 @@ export function createDecoyTripwire(
     };
   }
 
-  return { enabled, observe, evaluateIdentity, snapshot };
+  function reset(): void {
+    seenIdentities.clear();
+    touches.clear();
+    totalDecoyTouches = 0;
+    totalRequestsSeen = 0;
+  }
+
+  return { enabled, observe, evaluateIdentity, snapshot, reset };
 }

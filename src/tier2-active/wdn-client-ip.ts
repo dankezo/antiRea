@@ -35,6 +35,17 @@
  * is per-surface and opt-in: a host that wants right-counted trust
  * calls resolveClientIp itself and feeds the result in (for example
  * as a quota identity ip). Nothing changes for hosts that do not.
+ * One recorded adoption (C-JK08-F1 patch A5): the four surfaces that
+ * accept a host-configured `trustedIpHeader` (quota-guard,
+ * record-budget, honeypot middleware, decoy mirage) resolve that
+ * header through `resolveTrustedHeaderIp` below - right-counted and
+ * validated - instead of believing its leftmost entry. With no
+ * `trustedIpHeader` configured those surfaces behave exactly as
+ * before (no header is read at all).
+ *
+ * "cloudflare" mode trusts CF-Connecting-IP as written by Cloudflare's
+ * edge: enable it ONLY when the connection peer really is Cloudflare.
+ * Any other deployment lets clients forge the header freely.
  *
  * Pure computation: no I/O, no state, no runtime dependencies.
  */
@@ -218,7 +229,11 @@ export function resolveClientIp(options: ResolveClientIpOptions): string | undef
     if (!Number.isInteger(trustProxy) || trustProxy < 0) return peer;
     const index = chain.length - trustProxy;
     if (index < 0 || index >= chain.length) return singleHeaderFallback() ?? peer;
-    return chain[index] ?? singleHeaderFallback() ?? peer;
+    // C-JK08 F2(a): a malformed entry AT the trusted position resolves
+    // to the peer, never to the single-header fallback - X-Real-IP is
+    // client-writable, so falling back to it would hand the attacker
+    // the very address the malformed entry was meant to withhold.
+    return chain[index] ?? peer;
   }
   const ranges = trustProxy as readonly string[];
   const full: Array<string | null> = peer ? [...chain, peer] : [...chain];
@@ -228,4 +243,28 @@ export function resolveClientIp(options: ResolveClientIpOptions): string | undef
     if (!ranges.some((range) => clientIpInCidr(candidate, range))) return candidate;
   }
   return (full[0] ?? undefined) ?? singleHeaderFallback() ?? peer;
+}
+
+/**
+ * Resolve the client IP from the raw value of a host-configured
+ * trusted forwarding header (C-JK08-F1 patch A5). The header is a
+ * chain written left-to-right as the request crossed proxies, so the
+ * believable entry is the LAST one - the address the innermost
+ * trusted proxy recorded - never the client-written leftmost entry
+ * the pre-A5 surfaces used. The entry is validated and normalized
+ * through `normalizeClientIp`; a malformed last entry (or an empty
+ * header) yields `undefined`, and callers fall back to the connection
+ * peer (or to no IP) exactly as if the header had not been sent. A
+ * single-entry header resolves to that entry, validated - so a
+ * correctly stripped single-value header (e.g. `cf-connecting-ip`)
+ * behaves exactly as before.
+ */
+export function resolveTrustedHeaderIp(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  const parts = raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+  if (parts.length === 0) return undefined;
+  return normalizeClientIp(parts[parts.length - 1]) ?? undefined;
 }

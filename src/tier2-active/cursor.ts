@@ -23,7 +23,9 @@
  * Bind `sessionId` to the account id or a LONG-LIVED session id - never to
  * a rotating access token. If the binding value rotates mid-chain, every
  * outstanding cursor fails with `session_mismatch` and honest users see
- * spurious 400s.
+ * spurious 400s - unless the host declares the rotated-away ids in
+ * `VerifyCursorOptions.previousSessionIds`, in which case they fail as
+ * `session_rotated` with a re-mint path instead (C-JK07 F1).
  *
  * Host failure-handling pattern:
  *
@@ -35,6 +37,19 @@
  * - `bad_signature`, `session_mismatch`, `position_mismatch`, `malformed`:
  *   reject with 400. These results deliberately carry NO payload fields -
  *   an unauthenticated payload must never steer host behavior.
+ * - `BLOCKED` (C-JK04 poisoned armor): the cursor was minted poisoned
+ *   (see `MintCursorOptions.poisoned`) and is dead permanently. Reject
+ *   with 400 and do NOT re-mint from it - there is no leniency path for
+ *   a poisoned cursor. The identity's recovery is a NEW cursor minted
+ *   without the poison flag once it is clean or self-resolved. This
+ *   result also carries no payload fields.
+ * - `session_rotated` (C-JK07 F1): the signature verified and the
+ *   cursor's session id is one the host declared in
+ *   `previousSessionIds` - the binding rotated mid-chain. Like
+ *   `expired`, the result carries its decoded fields: re-mint a fresh
+ *   cursor at that position bound to the CURRENT session id and let
+ *   the user continue. Only declare ids inside a short, per-account
+ *   rotation grace window.
  *
  * Node.js builtins only (`node:crypto` HMAC); zero runtime dependencies.
  * Verification is one HMAC and one constant-time comparison per request.
@@ -60,11 +75,45 @@ export interface MintCursorOptions {
   ttlMs?: number;
   /** Clock override (ms since epoch), mainly for tests. Defaults to `Date.now`. */
   now?: number;
+  /**
+   * Poisoned armor (C-JK04): mint this cursor already dead. The host
+   * sets this ONLY under the frozen trigger discipline: the identity
+   * holds corroborated taint (see createTrapCorroborationTracker) and
+   * has NOT self-resolved, or the host holds a strict-proof ban for
+   * it. A poisoned cursor NEVER verifies: verifyCursor returns
+   * { ok: false, reason: "BLOCKED" } after the signature check and
+   * before the expiry check, permanently - expiry, secret rotation
+   * and session changes never revive it, and there is no re-mint
+   * leniency for it. Recovery is a NEW cursor minted without this
+   * flag once the identity is clean or self-resolved (a verified
+   * step-up pass resolves the identity; the held poisoned cursor
+   * itself stays dead). Never set this on a single uncorroborated
+   * signal.
+   */
+  poisoned?: boolean;
 }
 
 export interface VerifyCursorOptions {
   /** Session id the cursor must have been minted for. */
   sessionId: string;
+  /**
+   * Session ids this account rotated AWAY from, still inside the
+   * host's rotation grace window (C-JK07 F1). A genuine cursor bound
+   * to one of these verifies its signature and then fails as
+   * `session_rotated` WITH its decoded fields, so the host can
+   * re-mint a fresh cursor bound to the CURRENT session id at the
+   * same position and continue the chain - the recovery path plain
+   * `session_mismatch` never had. A cursor bound to any other
+   * session is still `session_mismatch` with no fields: cross-session
+   * replay is unchanged. The verifier is stateless and cannot tell
+   * rotation from replay on its own; this list is how the host -
+   * the only party that knows it rotated - declares the difference.
+   * Keep the window short and per-account: every id listed here is
+   * an id whose outstanding cursors can be re-minted by whoever
+   * presents them. Omit the option (the default) and behavior is
+   * exactly the pre-C-JK07 behavior.
+   */
+  previousSessionIds?: readonly string[];
   /** When provided, the cursor position must equal this value exactly (this is what rejects skip-ahead). */
   expectedPosition?: number;
   /** Clock override (ms since epoch), mainly for tests. Defaults to `Date.now`. */
@@ -74,8 +123,10 @@ export interface VerifyCursorOptions {
 export type CursorVerifyFailure =
   | "malformed"
   | "bad_signature"
+  | "BLOCKED"
   | "expired"
   | "not_yet_valid"
+  | "session_rotated"
   | "session_mismatch"
   | "position_mismatch";
 
@@ -105,7 +156,26 @@ export type CursorVerifyResult =
       /** Expiry (ms since epoch) carried by the cursor. */
       expiresAt: number;
     }
-  | { ok: false; reason: Exclude<CursorVerifyFailure, "expired"> };
+  | {
+      ok: false;
+      reason: "session_rotated";
+      /**
+       * Decoded payload fields, present ONLY on rotation (C-JK07 F1):
+       * the signature verified and the payload's session id is one of
+       * the host-declared `previousSessionIds`, so these values are
+       * authentic. `sessionId` here is the OLD (rotated-away) id from
+       * the payload; the host re-mints a fresh cursor at `position`
+       * bound to the CURRENT session id and continues the chain.
+       */
+      sessionId: string;
+      /** Position carried by the cursor. */
+      position: number;
+      /** Filter hash carried by the cursor, when one was minted into it. */
+      filterHash?: string;
+      /** Expiry (ms since epoch) carried by the cursor. */
+      expiresAt: number;
+    }
+  | { ok: false; reason: Exclude<CursorVerifyFailure, "expired" | "session_rotated"> };
 
 interface CursorPayload {
   v: 1;
@@ -114,6 +184,8 @@ interface CursorPayload {
   fh?: string;
   iat: number;
   exp: number;
+  /** C-JK04 poisoned-armor marker: present (=== 1) only on poisoned cursors. Inside the signed payload, so it cannot be forged or stripped without breaking the signature. */
+  blk?: 1;
 }
 
 export const DEFAULT_CURSOR_TTL_MS = 300_000;
@@ -196,8 +268,28 @@ function tryBase64UrlDecode(value: string): Uint8Array | undefined {
 const sign = (secret: CursorSecret, payloadPart: string): Uint8Array =>
   getNodeCrypto().createHmac("sha256", secret).update(payloadPart).digest();
 
+/**
+ * Fail-closed secret check (C-ABT03R RC-1; the ABS-01 pattern of
+ * step-up-proof.ts / canary-credential.ts): an empty or missing
+ * signing secret throws at mint/verify entry instead of silently
+ * minting or verifying cursors under an empty HMAC key, which
+ * anyone can forge. No behaviour change for configured hosts.
+ */
+function assertCursorSecretConfigured(secret: CursorSecret, field: string): void {
+  const empty =
+    typeof secret === "string"
+      ? secret.length === 0
+      : secret instanceof Uint8Array
+        ? secret.length === 0
+        : true;
+  if (empty) {
+    throw new Error(`${field} must be a non-empty signing secret (fail-closed, C-ABT03R RC-1)`);
+  }
+}
+
 /** Mint a cursor token for `position` bound to `sessionId`. */
 export function mintCursor(secret: CursorSecret, options: MintCursorOptions): string {
+  assertCursorSecretConfigured(secret, "mintCursor: secret");
   const now = options.now ?? Date.now();
   const ttlMs = Math.max(1_000, Math.floor(options.ttlMs ?? DEFAULT_CURSOR_TTL_MS) || DEFAULT_CURSOR_TTL_MS);
   const payload: CursorPayload = {
@@ -207,6 +299,7 @@ export function mintCursor(secret: CursorSecret, options: MintCursorOptions): st
     ...(options.filterHash ? { fh: options.filterHash } : {}),
     iat: now,
     exp: now + ttlMs,
+    ...(options.poisoned ? { blk: 1 as const } : {}),
   };
   const payloadPart = base64UrlEncode(utf8Encode(JSON.stringify(payload)));
   return `${payloadPart}.${base64UrlEncode(sign(secret, payloadPart))}`;
@@ -214,7 +307,7 @@ export function mintCursor(secret: CursorSecret, options: MintCursorOptions): st
 
 /**
  * Verify a presented cursor. Checks run in a fixed order - structure,
- * signature, expiry, issued-at, session binding, position binding - and the first
+ * signature, poisoned-armor (BLOCKED), expiry, issued-at, session binding, position binding - and the first
  * failure is reported. Signature comparison uses `timingSafeEqual`. An
  * `expired` result (and only that result) carries the decoded payload
  * fields, because its signature verified - see the module header for the
@@ -225,6 +318,7 @@ export function verifyCursor(
   token: string,
   options: VerifyCursorOptions,
 ): CursorVerifyResult {
+  assertCursorSecretConfigured(secret, "verifyCursor: secret");
   if (typeof token !== "string" || token.length === 0) return { ok: false, reason: "malformed" };
   // Length bound BEFORE any decode/parse (NV-2): see MAX_CURSOR_TOKEN_LENGTH.
   if (token.length > MAX_CURSOR_TOKEN_LENGTH) return { ok: false, reason: "malformed" };
@@ -251,7 +345,8 @@ export function verifyCursor(
       !Number.isFinite(candidate.exp) ||
       typeof candidate.iat !== "number" ||
       !Number.isFinite(candidate.iat) ||
-      (candidate.fh !== undefined && typeof candidate.fh !== "string")
+      (candidate.fh !== undefined && typeof candidate.fh !== "string") ||
+      (candidate.blk !== undefined && candidate.blk !== 1)
     ) {
       return { ok: false, reason: "malformed" };
     }
@@ -267,6 +362,15 @@ export function verifyCursor(
     return { ok: false, reason: "bad_signature" };
   }
 
+  // C-JK04 poisoned armor: the marker is read ONLY after the signature
+  // verifies (a forged marker with a garbage signature is bad_signature,
+  // never BLOCKED), and BLOCKED is returned BEFORE the expiry check:
+  // the expired branch below carries the decoded payload for the host's
+  // re-mint path, so a poisoned cursor checked after expiry would leak
+  // a re-mintable position and resurrect. BLOCKED carries no payload
+  // fields and has no leniency path.
+  if (payload.blk === 1) return { ok: false, reason: "BLOCKED" };
+
   const now = options.now ?? Date.now();
   if (now >= payload.exp) {
     // Signature already verified above: the payload is authentic, so its
@@ -281,7 +385,23 @@ export function verifyCursor(
     };
   }
   if (payload.iat > now + CURSOR_IAT_SKEW_MS) return { ok: false, reason: "not_yet_valid" };
-  if (payload.sid !== options.sessionId) return { ok: false, reason: "session_mismatch" };
+  if (payload.sid !== options.sessionId) {
+    // C-JK07 F1: a host-declared previous session id means genuine
+    // rotation, not replay - return the authentic fields so the host
+    // can re-mint under the current id (the expired pattern). Any
+    // other foreign session stays session_mismatch with no fields.
+    if (options.previousSessionIds && options.previousSessionIds.includes(payload.sid)) {
+      return {
+        ok: false,
+        reason: "session_rotated",
+        sessionId: payload.sid,
+        position: payload.pos,
+        ...(payload.fh ? { filterHash: payload.fh } : {}),
+        expiresAt: payload.exp,
+      };
+    }
+    return { ok: false, reason: "session_mismatch" };
+  }
   if (options.expectedPosition !== undefined && payload.pos !== options.expectedPosition) {
     return { ok: false, reason: "position_mismatch" };
   }

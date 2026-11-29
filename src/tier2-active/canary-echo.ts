@@ -214,6 +214,25 @@ function tryBase64UrlDecode(value: string): Uint8Array | undefined {
 const sign = (secret: EchoSecret, payloadPart: string): Uint8Array =>
   getNodeCrypto().createHmac("sha256", secret).update(payloadPart).digest();
 
+/**
+ * Fail-closed secret check (C-ABT03R RC-1; the ABS-01 pattern of
+ * step-up-proof.ts / canary-credential.ts): an empty or missing
+ * signing secret throws at mint/verify entry instead of silently
+ * minting or verifying ids under an empty HMAC key, which anyone
+ * can forge. No behaviour change for configured hosts.
+ */
+function assertEchoSecretConfigured(secret: EchoSecret, field: string): void {
+  const empty =
+    typeof secret === "string"
+      ? secret.length === 0
+      : secret instanceof Uint8Array
+        ? secret.length === 0
+        : true;
+  if (empty) {
+    throw new Error(`${field} must be a non-empty signing secret (fail-closed, C-ABT03R RC-1)`);
+  }
+}
+
 /** Structural check: does this string have the echo-id shape? (Not a verification.) */
 export function isEchoId(value: unknown): value is string {
   return typeof value === "string" && value.startsWith(ECHO_ID_PREFIX) && value.includes(".");
@@ -233,6 +252,7 @@ const signatureMatches = (secret: EchoSecret, payloadPart: string, presented: Ui
  * and are never used here.
  */
 export function mintEchoId(secret: EchoSecret, options: MintEchoIdOptions): string {
+  assertEchoSecretConfigured(secret, "mintEchoId: secret");
   if (typeof options.mintedFor !== "string" || options.mintedFor.length === 0) {
     throw new Error("mintEchoId: mintedFor must be a non-empty identity string");
   }
@@ -266,6 +286,18 @@ export function verifyEchoId(
   id: string,
   options: VerifyEchoIdOptions = {},
 ): EchoVerifyResult {
+  assertEchoSecretConfigured(secret, "verifyEchoId: secret");
+  // RC-1, upfront: every defined retired secret is validated at
+  // entry, not only when the loop below reaches it - a host that
+  // configured an empty retired secret hears about it on the first
+  // verify call, not only when a foreign id happens to arrive.
+  if (options.previousSecrets) {
+    for (let i = 0; i < options.previousSecrets.length; i++) {
+      const candidateSecret = options.previousSecrets[i];
+      if (candidateSecret === undefined) continue;
+      assertEchoSecretConfigured(candidateSecret, `verifyEchoId: previousSecrets[${i}]`);
+    }
+  }
   if (!isEchoId(id)) return { ok: false, reason: "malformed" };
   // Length bound BEFORE any decode/parse (NV-2): see MAX_ECHO_ID_LENGTH.
   if (id.length > MAX_ECHO_ID_LENGTH) return { ok: false, reason: "malformed" };
@@ -313,6 +345,7 @@ export function verifyEchoId(
     for (let i = 0; i < options.previousSecrets.length; i++) {
       const candidateSecret = options.previousSecrets[i];
       if (candidateSecret === undefined) continue;
+      assertEchoSecretConfigured(candidateSecret, `verifyEchoId: previousSecrets[${i}]`);
       if (signatureMatches(candidateSecret, payloadPart, presented)) {
         secretGeneration = "previous";
         previousSecretIndex = i;

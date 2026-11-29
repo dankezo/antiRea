@@ -1,5 +1,6 @@
 /** Canary routes emit alerts only; do not use them for automated banning or poisoned schemas. */
 import { resolveIntervalClock } from "../internal/mono-clock";
+import { resolveTrustedHeaderIp } from "./wdn-client-ip";
 
 
 /* Minimal structural view of node:crypto (mirrors canary-echo.ts). */
@@ -51,7 +52,7 @@ export interface CanaryOptions {
   /** Custom canary trap paths; defaults to CANARY_ENDPOINTS. */
   paths?: readonly string[];
   onAlert?: (alert: HoneypotAlertPayload) => Promise<void> | void;
-  /** Set only if a trusted edge proxy strips/replaces untrusted copies. */
+  /** Set only if a trusted edge proxy writes this header. Resolution is right-counted and validated (C-JK08-F1 patch A5): the LAST entry of the header chain is used, and only when it is a valid IP. */
   trustedIpHeader?: string;
   /** Account identity must come from your authenticated server session, never an HTTP header. */
   resolveUserId?: () => string | undefined | Promise<string | undefined>;
@@ -114,11 +115,15 @@ export function normalizeCanaryPath(rawUrlOrPath: string): string {
 
 const DEFAULT_NORMALIZED_CANARIES = new Set<string>(CANARY_ENDPOINTS.map(normalizeCanaryPath));
 
-const readFirstIp = (raw: string | null): string | undefined => {
-  if (!raw) return undefined;
-  const ip = raw.split(",")[0]?.trim();
-  return ip && /^[\da-fA-F.:]{2,45}$/.test(ip) ? ip : undefined;
-};
+/**
+ * C-JK08-F1 patch A5: the trusted-header IP is resolved right-counted
+ * + validated via `resolveTrustedHeaderIp` (the LAST chain entry, a
+ * real IP). The pre-A5 reader believed the client-written leftmost
+ * entry under a loose character-class regex, so garbage like
+ * "deadbeef" became an attribution IP and a forged leftmost entry
+ * became the maze budget key.
+ */
+const readFirstIp = (raw: string | null): string | undefined => resolveTrustedHeaderIp(raw);
 
 export async function handleCanaryTrapRequest(request: CanaryRequest, opts: CanaryOptions = {}): Promise<CanaryResult> {
   const normalizedPath = normalizeCanaryPath(request.url);
@@ -184,7 +189,7 @@ export interface CanaryMazeOptions {
   /** Kill switch. Default false: the maze is opt-in like every other Tier 2 feature. */
   enabled?: boolean;
   onAlert?: (alert: HoneypotAlertPayload) => Promise<void> | void;
-  /** Set only if a trusted edge proxy strips/replaces untrusted copies. */
+  /** Set only if a trusted edge proxy writes this header. Resolution is right-counted and validated (C-JK08-F1 patch A5): the LAST entry of the header chain is used, and only when it is a valid IP. */
   trustedIpHeader?: string;
   /** Account identity must come from your authenticated server session, never an HTTP header. */
   resolveUserId?: () => string | undefined | Promise<string | undefined>;
@@ -854,7 +859,7 @@ export interface HoneytokenSiteOptions {
   /** Daily rotation. Default true. When false, a single stable path is derived from the label "stable". */
   rotate?: boolean;
   onAlert?: (alert: HoneypotAlertPayload) => Promise<void> | void;
-  /** Set only if a trusted edge proxy strips/replaces untrusted copies. */
+  /** Set only if a trusted edge proxy writes this header. Resolution is right-counted and validated (C-JK08-F1 patch A5): the LAST entry of the header chain is used, and only when it is a valid IP. */
   trustedIpHeader?: string;
   /** Account identity must come from your authenticated server session, never an HTTP header. */
   resolveUserId?: () => string | undefined | Promise<string | undefined>;

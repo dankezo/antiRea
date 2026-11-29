@@ -59,6 +59,18 @@ export interface MintCursorV2Options {
   authority: CursorV2Authority;
   ttlMs?: number;
   now?: number;
+  /**
+   * Poisoned armor (C-JK04): mint this token already dead, under the
+   * same frozen trigger discipline as the V1 cursor (corroborated
+   * taint + not self-resolved, or a strict-proof host ban - see
+   * MintCursorOptions.poisoned). The marker rides inside the signed
+   * payload as the `blk` key (admitted by the payload allowlist);
+   * verifyCursorV2 returns { ok: false, reason: "BLOCKED" } after the
+   * signature check and before the expiry check, permanently.
+   * Recovery is a NEW token minted without this flag once the subject
+   * is clean or self-resolved.
+   */
+  poisoned?: boolean;
 }
 
 export interface VerifyCursorV2Options {
@@ -74,6 +86,7 @@ export type CursorV2VerifyFailure =
   | "malformed"
   | "unexpected_fields"
   | "bad_signature"
+  | "BLOCKED"
   | "expired"
   | "not_yet_valid"
   | "binding_mismatch"
@@ -96,9 +109,11 @@ interface CursorV2Payload {
   lv: number;
   iat: number;
   exp: number;
+  /** C-JK04 poisoned-armor marker: present (=== 1) only on poisoned tokens. A mint-time host decision, not evidence. */
+  blk?: 1;
 }
 
-const PAYLOAD_KEYS = new Set(["v", "sub", "coh", "scope", "pos", "seq", "lv", "iat", "exp"]);
+const PAYLOAD_KEYS = new Set(["v", "sub", "coh", "scope", "pos", "seq", "lv", "iat", "exp", "blk"]);
 
 export const DEFAULT_CURSOR_V2_TTL_MS = 300_000;
 
@@ -170,11 +185,31 @@ const sign = (secret: CursorV2Secret, payloadPart: string): Uint8Array =>
   getNodeCrypto().createHmac("sha256", secret).update(payloadPart).digest();
 
 /**
+ * Fail-closed secret check (C-ABT03R RC-1; the ABS-01 pattern of
+ * step-up-proof.ts / canary-credential.ts): an empty or missing
+ * signing secret throws at mint/verify entry instead of silently
+ * minting or verifying cursors under an empty HMAC key, which
+ * anyone can forge. No behaviour change for configured hosts.
+ */
+function assertCursorV2SecretConfigured(secret: CursorV2Secret, field: string): void {
+  const empty =
+    typeof secret === "string"
+      ? secret.length === 0
+      : secret instanceof Uint8Array
+        ? secret.length === 0
+        : true;
+  if (empty) {
+    throw new Error(`${field} must be a non-empty signing secret (fail-closed, C-ABT03R RC-1)`);
+  }
+}
+
+/**
  * Mint a V2 token. There is deliberately no parameter for evidence,
  * scores or LLR state: the payload key set is fixed by construction,
  * and verification enforces the same allowlist on presented tokens.
  */
 export function mintCursorV2(secret: CursorV2Secret, options: MintCursorV2Options): string {
+  assertCursorV2SecretConfigured(secret, "mintCursorV2: secret");
   const now = options.now ?? Date.now();
   const ttlMs = Math.max(1_000, Math.floor(options.ttlMs ?? DEFAULT_CURSOR_V2_TTL_MS) || DEFAULT_CURSOR_V2_TTL_MS);
   const payload: CursorV2Payload = {
@@ -187,6 +222,7 @@ export function mintCursorV2(secret: CursorV2Secret, options: MintCursorV2Option
     lv: Math.max(0, Math.floor(options.authority.ledgerVersion) || 0),
     iat: now,
     exp: now + ttlMs,
+    ...(options.poisoned ? { blk: 1 as const } : {}),
   };
   const payloadPart = base64UrlEncode(utf8Encode(JSON.stringify(payload)));
   return `${payloadPart}.${base64UrlEncode(sign(secret, payloadPart))}`;
@@ -194,7 +230,7 @@ export function mintCursorV2(secret: CursorV2Secret, options: MintCursorV2Option
 
 /**
  * Verify a V2 token against the store's current authority. Check order:
- * structure, payload allowlist, signature, expiry, issued-at, binding, position,
+ * structure, payload allowlist, signature, poisoned-armor (BLOCKED), expiry, issued-at, binding, position,
  * then the store-wins checks (ledger version, sequence). A failure
  * result never carries payload fields - the host's recovery path is to
  * consult its store, not the rejected token.
@@ -204,6 +240,7 @@ export function verifyCursorV2(
   token: string,
   options: VerifyCursorV2Options,
 ): CursorV2VerifyResult {
+  assertCursorV2SecretConfigured(secret, "verifyCursorV2: secret");
   if (typeof token !== "string" || token.length === 0) return { ok: false, reason: "malformed" };
   // Length bound BEFORE any decode/parse (NV-2): see MAX_CURSOR_V2_TOKEN_LENGTH.
   if (token.length > MAX_CURSOR_V2_TOKEN_LENGTH) return { ok: false, reason: "malformed" };
@@ -233,7 +270,8 @@ export function verifyCursorV2(
       typeof candidate.seq !== "number" || !Number.isFinite(candidate.seq) ||
       typeof candidate.lv !== "number" || !Number.isFinite(candidate.lv) ||
       typeof candidate.iat !== "number" || !Number.isFinite(candidate.iat) ||
-      typeof candidate.exp !== "number" || !Number.isFinite(candidate.exp)
+      typeof candidate.exp !== "number" || !Number.isFinite(candidate.exp) ||
+      (candidate.blk !== undefined && candidate.blk !== 1)
     ) {
       return { ok: false, reason: "malformed" };
     }
@@ -248,6 +286,11 @@ export function verifyCursorV2(
   if (presented.length !== expected.length || !getNodeCrypto().timingSafeEqual(presented, expected)) {
     return { ok: false, reason: "bad_signature" };
   }
+
+  // C-JK04 poisoned armor: marker read ONLY after the signature
+  // verifies, BLOCKED returned BEFORE the expiry check - same
+  // placement and rationale as the V1 cursor.
+  if (payload.blk === 1) return { ok: false, reason: "BLOCKED" };
 
   const now = options.now ?? Date.now();
   if (now >= payload.exp) return { ok: false, reason: "expired" };

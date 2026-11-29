@@ -69,6 +69,7 @@
  */
 
 import { resolveIntervalClock } from "../internal/mono-clock";
+import { resolveTrustedHeaderIp } from "./wdn-client-ip";
 import type {
   QuotaExpressNext,
   QuotaExpressResponse,
@@ -483,7 +484,7 @@ export interface RecordBudgetIdentityOptions {
   resolveIdentity?: (
     req: QuotaRequestLike,
   ) => QuotaIdentity | undefined | Promise<QuotaIdentity | undefined>;
-  /** Header carrying the client IP, set ONLY by a trusted edge proxy that strips untrusted copies. */
+  /** Header carrying the client IP, set ONLY by a trusted edge proxy. Resolution is right-counted and validated (C-JK08-F1 patch A5): the LAST entry of the header chain is used, and only when it is a valid IP; anything else falls back to the connection address. */
   trustedIpHeader?: string;
 }
 
@@ -519,8 +520,9 @@ export async function resolveRecordBudgetIdentityKey(
   if (identity.apiKeyId) return `apikey:${identity.apiKeyId}`;
   let ip = identity.ip;
   if (!ip && options.trustedIpHeader) {
-    const fromHeader = getHeader(req, options.trustedIpHeader);
-    if (fromHeader) ip = fromHeader.split(",")[0]?.trim() || undefined;
+    // C-JK08-F1 patch A5: right-counted + validated resolution, as in
+    // quota-guard's resolveIp - never the leftmost XFF entry verbatim.
+    ip = resolveTrustedHeaderIp(getHeader(req, options.trustedIpHeader));
   }
   if (!ip) ip = req.ip ?? req.remoteAddress ?? req.socket?.remoteAddress ?? req.connection?.remoteAddress;
   return ip ? `ip:${ip}` : undefined;

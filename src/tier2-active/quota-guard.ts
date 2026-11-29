@@ -50,6 +50,7 @@
  */
 
 import { resolveIntervalClock } from "../internal/mono-clock";
+import { resolveTrustedHeaderIp } from "./wdn-client-ip";
 
 export interface QuotaTierConfig {
   /** Maximum requests allowed inside `windowMs` per dimension (account / API key / IP). */
@@ -214,7 +215,7 @@ export interface QuotaGuardOptions {
   tiers?: Record<string, QuotaTierConfig>;
   /** Tier used when identity resolution does not name one. Defaults to `"anonymous"`. */
   defaultTier?: string;
-  /** Header carrying the client IP, set ONLY by a trusted edge proxy that strips untrusted copies (e.g. `"cf-connecting-ip"`). */
+  /** Header carrying the client IP, set ONLY by a trusted edge proxy (e.g. `"cf-connecting-ip"`). Resolution is right-counted and validated (C-JK08-F1 patch A5): the LAST entry of the header chain is used, and only when it is a valid IP; anything else falls back to the connection address. */
   trustedIpHeader?: string;
   /**
    * Resolve the authenticated identity for a request. Populate `accountId` /
@@ -476,8 +477,12 @@ function resolveIp(
 ): string | undefined {
   if (identity.ip) return identity.ip;
   if (trustedIpHeader) {
-    const fromHeader = getHeader(req, trustedIpHeader);
-    if (fromHeader) return fromHeader.split(",")[0]?.trim() || undefined;
+    // C-JK08-F1 patch A5: right-counted + validated resolution (the
+    // LAST chain entry, a real IP) via resolveTrustedHeaderIp - the
+    // pre-A5 code believed the client-written leftmost entry verbatim.
+    // An unusable header value falls through to the connection peer.
+    const fromHeader = resolveTrustedHeaderIp(getHeader(req, trustedIpHeader));
+    if (fromHeader) return fromHeader;
   }
   return req.ip ?? req.remoteAddress ?? req.socket?.remoteAddress ?? req.connection?.remoteAddress;
 }

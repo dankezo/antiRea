@@ -91,7 +91,8 @@
  * response; it emits `onFlag` snapshots and the host decides the
  * consequence - for inferred cohorts, through the tiering clamp in
  * `enforcement-tiering.ts` / `clampActionStepDown`. State is
- * in-memory and bounded by the activity window. All lab clients for
+ * in-memory, bounded by the activity window and by the
+ * `maxIdentities` hard cap (default 2000, LRU eviction). All lab clients for
  * this layer are scripted: flags prove the mechanics against those
  * shapes, not detection rates against adaptive agents.
  */
@@ -221,6 +222,18 @@ export interface ActionCohortTrackerOptions {
   monoNow?: () => number;
   /** Trailing activity window: only identities active inside it group, and taints live for it. Default 900_000 (15 min). */
   windowMs?: number;
+  /**
+   * Hard cap on distinct subjects tracked at once (C-JK03 F3). The
+   * 15-minute window alone bounds the population only in time: an
+   * attacker minting fresh identities inside the window made every
+   * `observe()` pay O(subjects) pruning plus O(k^2) merge work over an
+   * arithmetically uncapped population. Same convention as the herd
+   * detector and the CUSUM tripwire: default 2000, minimum 10, LRU
+   * eviction (least recently active subject is dropped whole -
+   * subject state, cluster and shared-group membership, and taints).
+   * Subjects at or under the cap behave exactly as before.
+   */
+  maxIdentities?: number;
   /** Complement join gate: maximum cluster overlap ratio after adding an identity. Default 0.10. */
   linkOverlapCeiling?: number;
   /** Complement flag floor: minimum members. Default 8. */
@@ -482,6 +495,7 @@ export function createActionCohortTracker(
   const clock = options.now ?? (() => Date.now());
   const monoClock = options.monoNow ?? (options.now ? clock : monoNowMs);
   const windowMs = Math.max(1, options.windowMs ?? 900_000);
+  const maxIdentities = Math.max(10, Math.floor(options.maxIdentities ?? 2000) || 2000);
   const linkOverlapCeiling = options.linkOverlapCeiling ?? 0.1;
   const flagMinMembers = Math.max(1, Math.floor(options.flagMinMembers ?? 8) || 8);
   const flagAggregateCost = Math.max(0, options.flagAggregateCost ?? 100);
@@ -527,7 +541,15 @@ export function createActionCohortTracker(
     try {
       return options.isCanaryTarget?.(action, targetKey) === true;
     } catch {
-      return false;
+      // C-ABT03R RC-2: a throwing host predicate must not silently
+      // drop a detection input. isCanary guards a DETECTION input
+      // (a "yes" records canary taint), so the fail-closed side is
+      // "treat as canary" - the mirror of isProtected above, whose
+      // catch -> false is fail-closed because it guards an
+      // EXEMPTION. The error itself is still swallowed, like every
+      // host hook in this module: a broken predicate degrades to
+      // more evidence, never to broken request handling.
+      return true;
     }
   };
 
@@ -670,6 +692,61 @@ export function createActionCohortTracker(
       if (group.members.size === 0) sharedGroups.delete(key);
     }
     pruneTaints(atMonoMs);
+  };
+
+  /**
+   * C-JK03 F3: LRU eviction for the `maxIdentities` hard cap. Drops the
+   * least recently active subject WHOLE - subject state, complement
+   * cluster and shared-group membership, and taints - so no structure
+   * keeps a reference the population cap has forgotten. Called from
+   * observe() only when a genuinely new subject would push the tracker
+   * over the cap; each call removes exactly one subject, so the loop
+   * in observe() terminates.
+   */
+  const evictLeastRecentlyActiveSubject = (): void => {
+    let victim: string | undefined;
+    let victimLastActive = Infinity;
+    for (const [subject, state] of subjects) {
+      if (state.lastActive < victimLastActive) {
+        victimLastActive = state.lastActive;
+        victim = subject;
+      }
+    }
+    if (victim === undefined) return;
+    subjects.delete(victim);
+    for (const [action, clusters] of [...clustersByAction]) {
+      for (const cluster of clusters) {
+        if (cluster.members.delete(victim)) {
+          cluster.announced.delete(victim);
+          rebuildCluster(cluster);
+          if (cluster.members.size === 0) {
+            cluster.flagged = false;
+            cluster.announced.clear();
+            cluster.lastFlagAt = 0;
+            cluster.lastFlagAtMono = 0;
+          }
+        }
+      }
+      for (let i = clusters.length - 1; i >= 0; i--) {
+        if ((clusters[i] as ComplementCluster).members.size === 0) clusters.splice(i, 1);
+      }
+      if (clusters.length === 0) clustersByAction.delete(action);
+    }
+    for (const [key, group] of [...sharedGroups]) {
+      if (group.members.delete(victim)) {
+        group.announced.delete(victim);
+        if (group.members.size === 0) {
+          group.flagged = false;
+          group.announced.clear();
+          group.lastFlagAt = 0;
+          group.lastFlagAtMono = 0;
+          sharedGroups.delete(key);
+        }
+      }
+    }
+    for (let i = taintList.length - 1; i >= 0; i--) {
+      if ((taintList[i] as InternalTaint).subject === victim) taintList.splice(i, 1);
+    }
   };
 
   /* --------------------------- snapshot / flags --------------------------- */
@@ -1050,6 +1127,10 @@ export function createActionCohortTracker(
 
     let subjectState = subjects.get(event.subject);
     if (!subjectState) {
+      // C-JK03 F3: enforce the population hard cap before admitting a
+      // new subject (LRU eviction; see maxIdentities). Existing
+      // subjects never trigger eviction.
+      while (subjects.size >= maxIdentities) evictLeastRecentlyActiveSubject();
       subjectState = { subject: event.subject, events: [], lastActive: atMs };
       subjects.set(event.subject, subjectState);
     }

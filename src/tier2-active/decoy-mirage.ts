@@ -66,6 +66,7 @@ import {
   type HoneypotAlertPayload,
 } from "./honeypot-middleware";
 import type { QuotaExpressNext, QuotaExpressResponse } from "./quota-guard";
+import { resolveTrustedHeaderIp } from "./wdn-client-ip";
 
 /** How a decoy hit was delivered, classified from Fetch Metadata. */
 export type DecoyHitKind = "ambient" | "programmatic";
@@ -89,7 +90,7 @@ export interface DecoyMirageOptions {
   paths?: readonly string[];
   /** Alert sink for hits. Errors thrown here are swallowed: monitoring must never break the host application. */
   onHit?: (hit: DecoyHitPayload) => Promise<void> | void;
-  /** Set only if a trusted edge proxy strips/replaces untrusted copies. */
+  /** Set only if a trusted edge proxy writes this header. Resolution is right-counted and validated (C-JK08-F1 patch A5): the LAST entry of the header chain is used, and only when it is a valid IP. */
   trustedIpHeader?: string;
   /** Account identity must come from your authenticated server session, never an HTTP header. */
   resolveUserId?: () => string | undefined | Promise<string | undefined>;
@@ -322,11 +323,13 @@ function buildDecoyDocument(normalizedPath: string, seedMaterial: string, vocabu
   };
 }
 
-const readFirstIp = (raw: string | null): string | undefined => {
-  if (!raw) return undefined;
-  const ip = raw.split(",")[0]?.trim();
-  return ip && /^[\da-fA-F.:]{2,45}$/.test(ip) ? ip : undefined;
-};
+/**
+ * C-JK08-F1 patch A5: right-counted + validated trusted-header IP via
+ * `resolveTrustedHeaderIp`, as in honeypot-middleware - the pre-A5
+ * reader believed the client-written leftmost entry under a loose
+ * character-class regex.
+ */
+const readFirstIp = (raw: string | null): string | undefined => resolveTrustedHeaderIp(raw);
 
 /** Fetch Metadata destinations that mean a browser drove this load itself. */
 const AMBIENT_DESTS: ReadonlySet<string> = new Set([

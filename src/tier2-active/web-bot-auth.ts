@@ -726,6 +726,18 @@ export const MAX_DIRECTORY_KEYS = 256;
  * as a string (NV-3 cleanup). Checked before `JSON.parse` runs.
  */
 export const MAX_DIRECTORY_DOCUMENT_LENGTH = 1_048_576;
+/**
+ * Maximum number of Web Bot Auth signature candidates one request may
+ * make the verifier evaluate (C-JK03 F1). Each candidate costs one
+ * Ed25519 verification, so an uncapped candidate list lets a single
+ * request buy hundreds of verifications with nothing but a long
+ * `Signature-Input` header. Real signers carry 1-2 tagged labels; 8 is
+ * generous headroom. A request naming more tagged candidates is refused
+ * as `malformed_headers` BEFORE any verification runs (refuse-first,
+ * the NV-2 discipline). Requests at or under the cap behave exactly as
+ * before.
+ */
+export const MAX_SIGNATURE_CANDIDATES = 8;
 
 export interface WebBotAuthNonceStore {
   /**
@@ -1482,6 +1494,16 @@ export function createWebBotAuthVerifier(options: WebBotAuthVerifierOptions = {}
     // Evaluate Web Bot Auth candidates first (tag present and correct), then
     // fall back to the first label so the failure reason stays precise.
     const candidates = parsed.filter(p => paramAsString(p.params, "tag") === WEB_BOT_AUTH_TAG);
+    // C-JK03 F1: hard cap on evaluated candidates, refuse-first. Each
+    // candidate costs one Ed25519 verification; without this cap one
+    // request could buy as many verifications as it can name labels.
+    if (candidates.length > MAX_SIGNATURE_CANDIDATES) {
+      return emit({
+        verified: false,
+        reason: "malformed_headers",
+        detail: `request carries ${candidates.length} Web Bot Auth signature candidates; the cap is ${MAX_SIGNATURE_CANDIDATES}`,
+      });
+    }
     const ordered = candidates.length ? candidates : parsed.slice(0, 1);
     let firstFailure: WebBotAuthVerdict | undefined;
     for (const signature of ordered) {

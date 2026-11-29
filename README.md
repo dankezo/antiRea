@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea"><img src="https://img.shields.io/npm/v/@dannyphan190/anti-rea.svg" alt="npm version"></a>
   <a href="https://github.com/dankezo/antiRea/actions/workflows/ci.yml"><img src="https://github.com/dankezo/antiRea/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-1851%20total-informational" alt="tests: 1851 total"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-1978%20total-informational" alt="tests: 1978 total"></a>
 </p>
 
 <p align="center">
@@ -167,6 +167,22 @@ It is an evaluation and demo channel. Production protection still
 belongs in-process, in your own app.
 
 ## Latest release
+
+### v3.3.4 - The attribution-and-detection release
+
+The PASS-lab build queue as opt-in modules, plus a fail-closed audit round across the existing HMAC surfaces. Every feature is opt-in and OFF by default; runtime dependencies remain zero. A host that enables nothing gets byte-identical behavior to 3.3.3 on real surfaces. No cost claim: the frozen cost gate remains FAILED from 3.3.3. Nothing here is described as blocking REA; the advisory items stay advisory, and every number below is a lab measurement on a synthetic surface.
+
+- **Canary replay detection (TOK-01 + CNH-01, `createCanaryReplayRegistry`):** decoy responses carry an issued canary token; a later same-identity presentation - verbatim, case-folded, base64/base64url-encoded inside a carrier, or hex-encoded - is replay evidence, distinct from a decoy visit. Matching is against the issued set only, never the token shape. Lab: 600/600 verbatim, 1000/1000 encoded arms, FP 0/2000 including an unissued-token control. Fragmentation, truncation and paraphrase are unmeasured and unclaimed.
+- **Cross-version reuse signal (WX-01, `createCrossVersionReuseDetector`):** advisory only. A session whose first extraction attempt names a retired contract field, before any response taught it the new name, reused a stale extractor. Lab negatives: fresh explorers 0/200, legit 0/2000, lookalikes 0/2000. Frozen limit: the first attempt dies (0/200 yield) but one retry succeeds (200/200) - the signal detects the attempt, it does not stop reuse.
+- **Deviation-profile signal (RECOMB-01 arm A, `createDeviationProfileSignal`):** per-identity cross-day deviation-profile correlation against a host-fed stratum reference. Three PASS-lab calibrations ship as mutually exclusive modes - drop-position, sd-floor, winsorise-z (default: widest lab FP margin, pooled max 0.1720 against the 0.25 threshold, vs 0.2446 / 0.2456). All three: FP 0/90, coverage 1.00, seeded simulation only. The Spearman variant is excluded (FP 64.44%).
+- **Chunk fingerprint trace, L=256 (RECOMB-13R + RECOMB-15, `createChunkFingerprint`):** chunk-granularity sibling of HV-03 with its own scoring law. Lab: collusion-3 interleave 2/4 at L=128 to 4/4 at L=256; FA 0 over 4,422 (static) and 9,148 (rotating) innocent scorings; rotation temporal 4/4, collusion-2-under-rotation exactly at the bar (3/4, one-run margin), collusion-3-under-rotation still broken (0/4) - the ceiling of rotation at L=256 is collusion-2.
+- **Form armor (C-JK01, `issueFormArmor`) + action-match tokens (C-ABT01, `issueActionToken`):** armor whose parameter name is bound to secret + session + config, validated prefix, then HMAC, then timing window (lab replays 0/100, genuine 100/100); signed tokens whose action claim is checked after the signature, with a distinct action-mismatch reason (lab cross-action 0/100, genuine 100/100, forged 0/100). Both are replay-kit tier: fresh armor / a fresh correct-action token passes, and same-action token replay passes by design.
+- **Export entitlement gate (LAB-B, `createExportGuard` + `resolveEntitlement`):** an unentitled principal gets 403 entitlement_required and zero rows, before any metering; a throwing predicate fails closed. Lab: 0 records to an unauthorised export client including across IP rotation; closes the export route only, not the list route.
+- **Fail-closed audit round (C-ABT03R):** 147 audited fail-open sites in 3 root causes, fixed: empty-secret HMAC mint/verify now throws at entry (canary-echo, cursor, cursor-v2), a throwing canary predicate records taint instead of dropping the detection input, and flow-scorer post-429 persistence accrues for page-size-less attempts.
+- **Fold-in round (2026-11-30, same unreleased 3.3.4):** hard caps on Web Bot Auth signature candidates, action-cohort identities and cursor token length (C-JK03); the trusted-header IP fix reading the chain's last entry instead of the client-controlled first (C-JK08-F1 A5); stateless-first state caps for the canary store and decoy tripwire (C-JK10); poisoned armor for flagged identities - a `BLOCKED` cursor verdict with no re-mint leniency, its trigger's false-positive compensation measured before build at 9/2000 raw, 9/9 recovered by step-up (C-JK04); relocation bait for the opt-in decoy mode (AOS-01; Scrapling relocation latched it 12/12 in the lab - semantic LLM readers are outside its claim, verified in the fold-in's own spot check); form field-set matching, advisory (C-JK05); the chunk fingerprint's joint L=512 mode (RECOMB-17; FA 0/8,992 in the pin, margin thin at +0.0625 and printed wherever the mode is documented); cursor session-rotation recovery (C-JK07); and the step-up consumer the deny taxonomy was missing (C-ABT02R). Per-item detail and caveats: CHANGELOG.
+- **NOT in this release:** LAB-E (rank-keyed public window, PASS-lab) - excluded by decision on 2026-11-29: outside the window, public content would effectively become entitlement-gated, colliding with SEO and the open-web model. Held as a possible later opt-in. CB-01, IH-01 and FC-07 remain out.
+
+1978 tests: 1976 passed, none failed, 2 skipped. REALTEST module spot suites re-run against this build: 35/35 PASS; the twin/agent arms were not re-run (the frozen twins wire none of the new modules) and are reported NOT RUN, not passed. The MCP wrapper ships at 3.3.4 alongside, pinning this SDK.
 
 ### v3.3.3 - The decoy-composite release
 

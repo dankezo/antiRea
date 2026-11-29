@@ -92,6 +92,25 @@ export interface ExportGuardOptions extends RecordBudgetIdentityOptions {
    * Rejected with `422 export_filter_required` when none is present.
    */
   requireFilterParams?: readonly string[];
+  /**
+   * LAB-B export entitlement gate (anti-Scrapling panel, PASS-lab
+   * 29/11/2026): when supplied, this host predicate is consulted FIRST,
+   * before the filter floor, scope cap and budget pricing. A request it
+   * does not entitle is rejected with `403 entitlement_required` and no
+   * rows are served. The predicate decides WHO may export at all (a
+   * grant a guest cannot mint); it is deliberately separate from the
+   * row/budget logic below, which only meters entitled exports.
+   * A predicate that throws fails CLOSED (treated as not entitled):
+   * the predicate guards access, so the safe side of an error is
+   * denial. When the option is absent the guard behaves exactly as
+   * before (no entitlement leg). Measured scope of the lab PASS: an
+   * always-deny entitlement check yielded 0 records to an unauthorised
+   * export client, including across IP rotation, with list/detail
+   * traffic unaffected; entitled-principal behaviour was NOT measured
+   * (the bench had no entitled principal), and the gate closes only
+   * the export route - it does not stop a list-route scraper.
+   */
+  resolveEntitlement?: (req: QuotaRequestLike) => boolean | Promise<boolean>;
   /** Budget cost multiplier applied to exported rows on the flat (estimate-only) pricing path. Defaults to 2. */
   budgetMultiplier?: number;
   /** Shared record budget (from `createRecordBudget`) that allowed exports are charged against. */
@@ -263,6 +282,7 @@ export function createExportAxisAttributor(): ExportAxisAttributor {
 }
 
 export type ExportGuardRejectionKind =
+  | "entitlement_required"
   | "export_scope_too_broad"
   | "export_filter_required"
   | "record_budget_exceeded";
@@ -278,7 +298,7 @@ export interface ExportGuardRejection {
 
 export interface ExportGuardResult {
   allowed: boolean;
-  /** HTTP status to return: 200 when allowed, 422 for scope/filter rejections, 429 for budget rejections. */
+  /** HTTP status to return: 200 when allowed, 403 for entitlement rejections, 422 for scope/filter rejections, 429 for budget rejections. */
   status: number;
   headers: Record<string, string>;
   body?: Record<string, unknown>;
@@ -397,6 +417,30 @@ export function createExportGuard(options: ExportGuardOptions): ExportGuard {
           : {}),
       };
     };
+
+    // 0. LAB-B entitlement gate: who may export at all, decided before
+    // any metering. A throwing predicate fails closed (see the option's
+    // doc): an entitlement check that errors must not become an
+    // entitlement grant.
+    if (options.resolveEntitlement) {
+      let entitled = false;
+      try {
+        entitled = (await options.resolveEntitlement(req)) === true;
+      } catch {
+        entitled = false;
+      }
+      if (!entitled) {
+        return reject(
+          "entitlement_required",
+          403,
+          {
+            error: "entitlement_required",
+            message: "This principal does not hold an export entitlement.",
+          },
+          {},
+        );
+      }
+    }
 
     // 1. Filter floor: an export naming no narrowing filter is a dump.
     if (requiredFilters.length > 0) {

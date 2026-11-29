@@ -125,7 +125,12 @@ export interface HoneyPresentationResult {
 export interface HoneyCredentialAuthorityOptions {
   /** Key TTL in ms. Defaults to 7,200,000 (2 h, source constant). */
   ttlMs?: number;
-  /** Store capacity. Defaults to 4,096 (source constant). */
+  /**
+   * Store capacity. Defaults to 4,096 (source constant). HARD cap
+   * (C-JK10 GAP-2): at capacity, expired keys are pruned first; if the
+   * store is still full of live keys, issuing a new key throws
+   * `store_capacity_exceeded` instead of evicting a live key.
+   */
   storeMax?: number;
 }
 
@@ -206,6 +211,19 @@ export function createHoneyCredentialAuthority(
       const key = makeKey(ownerIdentity, nowMs);
       if (store.size >= storeMax) {
         for (const [k, v] of store) if (nowMs > v.expiresAtMs) store.delete(k);
+      }
+      // C-JK10 GAP-2 (R5 hard cap): storeMax used to be a SOFT cap -
+      // after pruning expired entries the set ran unconditionally, so
+      // a store full of live keys grew past the cap without bound.
+      // Now the cap is hard: expired entries are evicted first, a
+      // re-issue of an already-stored key still succeeds (no growth),
+      // and a genuinely new key at capacity is REFUSED with the
+      // distinct `store_capacity_exceeded` reason - a live key is
+      // never evicted to make room.
+      if (!store.has(key) && store.size >= storeMax) {
+        throw new Error(
+          `issueKey: store_capacity_exceeded - honey credential store is full (${storeMax} live keys); refusing to evict a live key`,
+        );
       }
       store.set(key, { owner: ownerIdentity, expiresAtMs: nowMs + ttlMs });
       return key;
