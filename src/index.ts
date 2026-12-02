@@ -21,6 +21,7 @@ export * from "./tier2-active/occupancy-early-minimal-signal";
 export * from "./tier2-active/cursor";
 export * from "./tier2-active/canary-echo";
 export * from "./tier2-active/canary-replay";
+export * from "./tier2-active/false-horizon";
 export * from "./tier2-active/cross-version-reuse";
 export * from "./tier2-active/deviation-profile-signal";
 export * from "./tier2-active/form-armor";

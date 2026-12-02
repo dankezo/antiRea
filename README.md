@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea"><img src="https://img.shields.io/npm/v/@dannyphan190/anti-rea.svg" alt="npm version"></a>
   <a href="https://github.com/dankezo/antiRea/actions/workflows/ci.yml"><img src="https://github.com/dankezo/antiRea/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-1978%20total-informational" alt="tests: 1978 total"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-1992%20total-informational" alt="tests: 1992 total"></a>
 </p>
 
 <p align="center">
@@ -167,6 +167,15 @@ It is an evaluation and demo channel. Production protection still
 belongs in-process, in your own app.
 
 ## Latest release
+
+### v3.3.5 - The false-horizon release
+
+A small release: one new opt-in decoy-family mechanism, and a measured ceiling extension for an existing forensic mode (a lab result recorded against the unchanged shipped law). No default behaviour changes; runtime dependencies remain zero. No cost claim: the frozen cost gate remains FAILED from 3.3.3. Nothing here is described as blocking REA.
+
+- **False horizon (OPO-06, `createFalseHorizonListing`):** the listing declares and serves only a prefix of the catalogue - declared total equals served count, no next link past the horizon - while search, facet and detail surfaces keep serving the complete truth with no totals printed. Count- and frontier-stopped crawlers finish "successfully" on the subset. Lab (synthetic 150-record world, horizon at 100 of 166 slots, real Scrapling 0.5.1): all three stopper shapes collected 90/150 real (completeness 0.600) and reported the total as 100; the legitimate leg stayed whole (search 60/60 tail records, facets 150/150, detail 150/150). Valid only where legitimate traffic is search/facet-driven and the host keeps count consistency on every surface; id probing, sitemaps and homepage-link crawling recover the tail, and the operator arm is unmeasured.
+- **Chunk fingerprint joint mode - collusion-4 measured (RECOMB-18):** the shipped L=512 J-SUM law, untested past collusion-3, now has its collusion-4 pin: at least one true contributor accused in 3/4 runs, false accusations 0 over 8,988 innocent sessions, mean joint Z 4.0625 against the frozen 4.00 expectation. Thin margin, printed in full in the CHANGELOG and LIMITATIONS: one run failed outright and the thinnest accusation sat 0.125 above the line - the ceiling is a band, not a point. No threshold was retuned.
+
+1992 tests: 1990 passed, none failed, 2 skipped. REALTEST module spot suites re-run against this build: 35/35 PASS; the twin/agent arms were not re-run (the frozen twins wire neither change) and are reported NOT RUN, not passed. The MCP wrapper ships at 3.3.5 alongside, pinning this SDK.
 
 ### v3.3.4 - The attribution-and-detection release
 

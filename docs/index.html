@@ -234,7 +234,7 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
       "url": "https://antirea.dannyphan.me/",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Node.js 20+",
-      "softwareVersion": "3.3.4",
+      "softwareVersion": "3.3.5",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": {
@@ -261,7 +261,7 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
       "programmingLanguage": "TypeScript",
       "runtimePlatform": "Node.js 20+",
       "license": "https://opensource.org/licenses/MIT",
-      "version": "3.3.4",
+      "version": "3.3.5",
       "targetProduct": {
         "@id": "https://antirea.dannyphan.me/#software"
       }
@@ -274,11 +274,11 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
 
 <header class="site">
   <div class="wrap hd">
-    <a class="wordmark" href="#">anti<b>Rea</b><sup>V3.3.4</sup></a>
+    <a class="wordmark" href="#">anti<b>Rea</b><sup>V3.3.5</sup></a>
     <nav class="main">
       <a class="anch" href="#signals">Signals</a>
       <a class="anch" href="#how">Protocol</a>
-      <a class="anch" href="#release">3.3.4</a>
+      <a class="anch" href="#release">3.3.5</a>
       <a class="anch" href="#mcp">MCP</a>
       <a href="https://lab.dannyphan.me">Super Lab</a>
       <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea">npm</a>
@@ -295,7 +295,7 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
         <p class="kicker"><span class="a">Fig 00</span> - A meter for your dataset</p>
         <h1>Every identity<br>gets a <span class="m">meter.</span></h1>
         <p class="lede">Server-side TypeScript library that meters dataset access per identity and flags coordinated bot abuse. Advisory only.</p>
-        <p class="cta-row"><a class="cta-btn" href="https://lab.dannyphan.me">Test your site with antiRea <span class="mono">3.3.4</span> <i>&rarr;</i></a></p>
+        <p class="cta-row"><a class="cta-btn" href="https://lab.dannyphan.me">Test your site with antiRea <span class="mono">3.3.5</span> <i>&rarr;</i></a></p>
       </div>
       <div class="rail">
         <div class="rail-hd"><span>Install</span><span class="a">Node 20+</span></div>
@@ -304,7 +304,7 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
           <button class="copybtn" type="button" data-copy="npm install @dannyphan190/anti-rea">Copy</button>
         </div>
         <div class="facts">
-          <div><span>VERSION</span><span>3.3.4</span></div>
+          <div><span>VERSION</span><span>3.3.5</span></div>
           <div><span>SIGNAL KINDS</span><span>8</span></div>
           <div><span>RUNTIME DEPS</span><span>0</span></div>
           <div><span>LICENSE</span><span>MIT</span></div>
@@ -388,25 +388,20 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
     </div>
   </section>
 
-  <!-- 3.3.4 -->
+  <!-- 3.3.5 -->
   <section class="band" id="release">
     <div class="wrap">
       <div class="rel-grid">
         <div>
-          <p class="kicker"><span class="a">03</span> - Release 3.3.4</p>
-          <h2>Leaks name<br>their source.</h2>
-          <p class="intro">3.3.4 is the attribution-and-detection release: the PASS-lab build queue, shipped as opt-in modules - canary replay detection (verbatim and encoded), a cross-version reuse signal, a deviation-profile signal with three lab calibrations, chunk-level fingerprint tracing at L=256 with optional session rotation, form armor bound to session and config, action-bound signed tokens, an export entitlement gate, and a fail-closed audit round across the existing HMAC surfaces. Every addition is opt-in and OFF by default; runtime dependencies remain zero. Every detection number below is a lab measurement on a synthetic surface; what was not measured is not claimed. A fold-in round on 2026-11-30 (same unreleased 3.3.4) added the rest of the queue: hard resource caps, the trusted-header IP fix, poisoned armor for flagged identities, relocation bait for the decoy mode, form field-set matching, the chunk fingerprint's joint L=512 mode, cursor session-rotation recovery, and the step-up consumer for classified deny reasons - each with its caveats in the CHANGELOG and LIMITATIONS. The MCP wrapper ships at 3.3.4 alongside this release, pinning this SDK.</p>
+          <p class="kicker"><span class="a">03</span> - Release 3.3.5</p>
+          <h2>The list ends<br>before the data.</h2>
+          <p class="intro">3.3.5 is a small release: one new opt-in decoy-family mechanism - a listing that declares a shorter catalogue than the host holds, while search, facet and detail surfaces keep serving the whole truth - and a measured ceiling extension for the chunk fingerprint's joint mode, recorded against the unchanged shipped law. No default behaviour changes; runtime dependencies remain zero. Every number below is a lab measurement on a synthetic surface; what was not measured is not claimed. The MCP wrapper ships at 3.3.5 alongside this release, pinning this SDK.</p>
         </div>
         <div class="ledger">
-          <div class="led"><code>REPLAY</code><div><h4>Canary replay detection (TOK-01 + CNH-01)</h4><p>A decoy response carries a canary token; if the same identity later presents it in a request - verbatim, case-folded, base64/base64url-encoded inside a carrier, or hex-encoded - the module flags replay evidence, distinct from a decoy visit. Cross-identity presentation is recorded separately, never counted as replay. Lab: 600/600 verbatim across body/header/query and 1000/1000 across the encoded arms, false positives 0/2000 including an unissued-token negative control - matching is against the issued set only, never the token shape. Transforms beyond the measured forms (fragmentation, truncation, paraphrase) are not claimed.</p></div></div>
-          <div class="led"><code>REUSE</code><div><h4>Cross-version reuse signal (WX-01, advisory)</h4><p>After a contract rotation, a client whose FIRST extraction attempt names the retired field - before any response could have taught it the new one - has reused a stale extractor. Lab negative gates: fresh explorers 0/200 false flags, legitimate sessions 0/2000, lookalike field names 0/2000. Stated limit, travelling with the signal: rotation kills only the first attempt - after one retry with the new field name the lab attacker succeeded 200/200. The signal detects the attempt; it does not stop reuse, and it is never a blocker.</p></div></div>
-          <div class="led"><code>PROFILE</code><div><h4>Deviation-profile signal (RECOMB-01 arm A)</h4><p>Scores one identity by how alike its own days look as deviation profiles against its stratum's reference. The base statistic failed its lab FP gate (a near-constant reference position let one z value own a profile); three calibrations passed - drop-position, sd-floor, winsorise-z - all at FP 0/90 with coverage 1.00. Winsorise-z is the default: its worst legitimate score sat 0.0780 below the flag threshold, against margins of 0.0054 and 0.0044 for the other two. All numbers are seeded farm-trace simulation, not real traffic.</p></div></div>
-          <div class="led"><code>CHUNK</code><div><h4>Chunk fingerprint trace, L=256 (RECOMB-13R + RECOMB-15)</h4><p>HV-03's sibling at chunk granularity: 256 chunks, 3 carrier records per chunk, majority-vote decode, accusation at z &gt;= 4.5. Lab: the collusion-3 interleave cell that failed at L=128 (2/4) passed at L=256 (4/4, mean contributor z 6.34); false accusations 0 across 4,422 innocent scorings (static) and 9,148 (rotating). Optional per-session code rotation passes its temporal cell 4/4 - and its collusion-2-under-rotation cell exactly at the bar, 3/4 with a one-run margin. Collusion-3 split across sessions still breaks rotation at L=256 (0/4, measured): the ceiling of rotation at this length is collusion-2.</p></div></div>
-          <div class="led"><code>ARMOR</code><div><h4>Form armor + action-match tokens (C-JK01 + C-ABT01)</h4><p>Armor whose parameter NAME is bound to secret + session + form config, validated in the order prefix, then HMAC, then timing window - replayed armor under any other binding validates as not-found (lab: cross-session, cross-form and forged replays 0/100 accepted, genuine 100/100). Action tokens carry a signed action claim; a validly signed token at the wrong action is rejected with its own distinct reason, action-mismatch (lab: cross-action replay 0/100, genuine 100/100, forged 0/100). Both are advisory, replay-kit tier: a client that fetches fresh armor or a fresh token for the correct action passes, and same-action token replay passes by design - both limits are documented, not hidden.</p></div></div>
-          <div class="led"><code>GATE</code><div><h4>Export entitlement gate (LAB-B)</h4><p>The export guard gains a host entitlement predicate, consulted before any metering: a principal without the grant receives 403 entitlement_required and zero rows. Lab (catalog bench): an always-deny entitlement yielded 0 records to an unauthorised export client including across IP rotation, with list/detail traffic unaffected (18/18 sessions). Scope, plainly: this closes the export route only - it does not stop a list-route scraper, and entitled-principal behaviour was not measured (the bench had none).</p></div></div>
-          <div class="led"><code>AUDIT</code><div><h4>Fail-closed audit round (C-ABT03R)</h4><p>An audit of the shipped tree found 147 fail-open sites in 3 root causes; the fixes ship here: HMAC mint/verify paths reject an empty secret at entry (an empty key is publicly computable - the audit forged a token from public knowledge alone), a throwing canary predicate in the action-cohort tracker now records taint instead of silently dropping the detection input, and flow-scorer post-429 persistence now accrues for page-size-less attempts. Regression tests pin each fail-open as fail-closed.</p></div></div>
-          <div class="led"><code>HONEST</code><div><h4>What 3.3.4 does not claim</h4><p>No cost claim: the frozen cost gate remains FAILED from 3.3.3 and nothing here re-opens it. Every new mechanism is detection or attribution evidence for the host to weigh - none is described as blocking REA, and the advisory items stay advisory. The rank-windowed public-content variant (LAB-E) passed its lab trial and is deliberately NOT in this release: outside its window, public content would effectively become entitlement-gated, which collides with SEO and the open-web model; it is held for possible later consideration as an opt-in. REALTEST twin arms were not re-run for the new modules (they are not wired into the frozen twins); the REALTEST module spot suites re-run against this build pass 35/35, as on 3.3.3.</p></div></div>
-          <div class="led"><code>GATE</code><div><h4>Evidence with limits</h4><p>1978 tests: 1976 pass, 0 fail, 2 skipped. Full notes in the <a href="https://github.com/dankezo/antiRea/blob/main/CHANGELOG.md">changelog</a>.</p></div></div>
+          <div class="led"><code>HORIZON</code><div><h4>False horizon (OPO-06)</h4><p>In the opt-in decoy family, the listing declares and serves only a prefix of the catalogue: the declared total equals the served count, the last page inside the horizon has no next link, and there is no page beyond it. The tail is not poisoned - it stays fully reachable by search, facet and detail, which print no totals. Lab (synthetic 150-record world, 166 listing slots, horizon at 100, real Scrapling 0.5.1): count, frontier and Spider stoppers each finished "successfully" on the 100 in-horizon slots - 90 real records, completeness 0.600, the count stopper reporting the catalogue total as 100 against a truth of 150 - while the legitimate leg stayed whole (tail search 60/60, facet union 150/150, detail 150/150). The conditions are part of the mechanism: legitimate traffic on the surface must be search/facet-driven, and the host must keep count consistency on every surface. Id probing, sitemaps and homepage-link crawling recover the tail; the operator arm is unmeasured.</p></div></div>
+          <div class="led"><code>CHUNK</code><div><h4>Chunk fingerprint, joint mode - collusion-4 (RECOMB-18)</h4><p>The shipped L=512 J-SUM law was pinned against the one cell it had not faced: collusion-4 under session split, 8 session codes mixed round-robin. It accused at least one true contributor in 3/4 runs with false accusations 0 over 8,988 innocent sessions, mean joint Z 4.0625 against the frozen expectation of 4.00 - where the per-session-max law managed 2/4 on the same leaks. The margin is thin and printed in full: one run failed outright (best contributor 0.125 below the line) and the thinnest accusation sat 0.125 above it, so the ceiling is the registration's band, not the 3/4 point. No threshold was retuned; collusion of 5+ is untested.</p></div></div>
+          <div class="led"><code>HONEST</code><div><h4>What 3.3.5 does not claim</h4><p>No cost claim: the frozen cost gate remains FAILED from 3.3.3 and nothing here re-opens it. The false horizon binds only pure count/frontier listing crawlers and is a denial-of-completeness, not a block - nothing in this release is described as blocking REA. REALTEST twin arms were not re-run (the frozen twins wire neither change); the REALTEST module spot suites re-run against this build pass 35/35, as on 3.3.4.</p></div></div>
+          <div class="led"><code>GATE</code><div><h4>Evidence with limits</h4><p>1992 tests: 1990 pass, 0 fail, 2 skipped. Full notes in the <a href="https://github.com/dankezo/antiRea/blob/main/CHANGELOG.md">changelog</a>.</p></div></div>
         </div>
       </div>
     </div>
@@ -416,8 +411,8 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
   <section class="band" style="padding-top:72px;padding-bottom:72px">
     <div class="wrap">
       <div class="stats">
-        <div class="stat"><div class="stat-num">3.3<span class="u">.4</span></div><div class="stat-cap">Current release</div></div>
-        <div class="stat"><div class="stat-num">1978</div><div class="stat-cap">Automated tests<br>1976 passing, 2 skipped</div></div>
+        <div class="stat"><div class="stat-num">3.3<span class="u">.5</span></div><div class="stat-cap">Current release</div></div>
+        <div class="stat"><div class="stat-num">1992</div><div class="stat-cap">Automated tests<br>1990 passing, 2 skipped</div></div>
         <div class="stat"><div class="stat-num">0</div><div class="stat-cap">Runtime<br>dependencies</div></div>
         <div class="stat"><div class="stat-num">MIT</div><div class="stat-cap">License<br>Use it anywhere</div></div>
       </div>

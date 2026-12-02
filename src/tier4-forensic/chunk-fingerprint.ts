@@ -54,6 +54,25 @@
  *   The joint law needs the identity's session set in the window
  *   (from server logs); session-nonce unforgability remains an
  *   assumption, not a measurement, exactly as in rotating mode.
+ *   COLLUSION-4, same construction, no retuning (RECOMB-18,
+ *   PASS-lab C1282): the pin's only new cell, R18-13, mixed 8
+ *   session codes (4 identities x 2 sessions) round-robin and the
+ *   J-SUM law accused at least one true contributor in 3/4 runs
+ *   with FA = 0 (law M, the per-session max, managed 2/4 on the
+ *   same leaks - the J-over-M lift is the measured effect).
+ *   THIN MARGIN, stated plainly: run 2 failed outright (all four
+ *   contributors at joint Z 3.75-4.375, best 0.125 BELOW the
+ *   line), the thinnest accusation (run 4) sat 0.125 ABOVE the
+ *   line, and mean Z_joint over 16 contributor scorings was
+ *   4.0625 against the frozen expectation 4.00 - the threshold
+ *   sits inside the bulk of the coll-4 distribution (E[Z] = 4.00
+ *   vs the 4.5 line), so the honest statement of the ceiling is
+ *   the registration's frozen band P(gate) in [~0.40; ~0.77]: a
+ *   fresh-seed re-run could plausibly land 2/4. Max innocent
+ *   joint Z was 3.0, and FA stayed 0 over 8,988 innocent sessions
+ *   across the pin. Collusion-5+ is untested, and uneven mixing
+ *   or correlated session codes would move E[Z] down, not up:
+ *   the 3/4 is an upper-ish reading under the pin's own model.
  *
  * RELATION TO fingerprint-trace.ts (HV-03): same family, DIFFERENT
  * unit and scoring. HV-03 marks single records at L=600 with arcsine
@@ -90,8 +109,12 @@
  *   designed here; one would need a new registration and new seeds.
  * - Rotation without the dilution fix is dead at collusion-2
  *   (RECOMB-13B RB-G6 = 0/4 at L=128) - that verdict still stands.
- * - Collusion of 4+ identities is untested; the dilution argument
- *   says contributor z falls as contributor count rises.
+ * - Collusion of 4 identities is tested ONLY for the L=512
+ *   rotating-joint law (RECOMB-18: 3/4 runs, thin margins in the
+ *   mode paragraph above); for the L=256 static/rotating laws it
+ *   remains untested, collusion of 5+ identities is untested for
+ *   every law, and the dilution argument says contributor z
+ *   falls as contributor count rises.
  * - Reference-based detection only; a fully blind detector is out of
  *   scope and unmeasured. Datasets with checksums, cross-references
  *   or exact-price semantics are out of scope. An attacker who
