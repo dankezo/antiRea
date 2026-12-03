@@ -58,6 +58,28 @@
  *   free. And every response carries `Cache-Control: private, no-store`
  *   (option `noStore`) so a cached export response can never bypass
  *   accounting.
+ * - Pre-flight reservation (opt-in, `preflightReservation`, the
+ *   banked component of C-DISCOVERY-LEDGER, measured 2026-12-03):
+ *   the per-record path above prices AFTER the response, so without
+ *   a hold a single export can serve past the ceiling before any
+ *   accounting lands (the bench's R3 shape: one export request
+ *   drained a whole 2,000-record dataset against a 2,000 budget -
+ *   and against a smaller budget the records are still SERVED, the
+ *   excess is only recorded). The Express middleware's F-03 hold
+ *   covers one wiring shape only (per-record path, estimate wired).
+ *   With `preflightReservation: true`, `checkRequest` itself takes
+ *   the hold BEFORE returning an allowed result - 2 x estimated
+ *   rows when an estimate exists (the F-03 worst-case convention),
+ *   or the identity's whole remaining budget when none does - and
+ *   an export whose hold does not fit is rejected with 429 before
+ *   the handler runs. On the SPA bench twin the reservation denied
+ *   5/5 rotating export calls with 0 records served and legit
+ *   traffic untouched. The hold is released by the middleware at
+ *   settle, or by the host via `releasePreflight(result)` when it
+ *   uses `checkRequest` directly; it is NOT a charge - the actual
+ *   per-record price still lands through the normal settle path.
+ *   Default off: with the option unset, every path behaves exactly
+ *   as before.
  *
  * Normal users exporting a filtered report (the legitimate use) stay far
  * below the cap; the cap only bites on unfiltered, dataset-scale pulls.
@@ -155,6 +177,27 @@ export interface ExportGuardOptions extends RecordBudgetIdentityOptions {
    * 0 to disable.
    */
   unpricedBodyFloorUnits?: number;
+  /**
+   * Pre-flight reservation (opt-in, default false): when true and a
+   * `recordBudget` is wired, `checkRequest` reserves budget units
+   * BEFORE returning an allowed result on the paths that otherwise
+   * price after the response (the per-record path, and the
+   * no-estimate/no-extractor path) - 2 x estimated rows when an
+   * estimate exists, else the identity's whole remaining budget -
+   * and rejects with 429 `record_budget_exceeded` when the hold
+   * does not fit, so one export request cannot drain past the
+   * ceiling before accounting lands. The allowed result carries
+   * `preflightReservationUnits`; the Express middleware releases
+   * the hold when the response settles, and a host calling
+   * `checkRequest` directly must call `releasePreflight(result)`
+   * after the export settles (idempotent). The flat
+   * estimate-charged-up-front path already pays before serving
+   * and takes no hold. Measured on the SPA bench twin
+   * (C-DISCOVERY-LEDGER T1): 5/5 rotating export calls denied, 0
+   * records served, legit sessions untouched. When false or
+   * absent, behaviour is exactly as before on every path.
+   */
+  preflightReservation?: boolean;
   /**
    * Add `Cache-Control: private, no-store` to every guard response
    * (rejections and allowed pass-throughs alike), so budget-metered export
@@ -306,12 +349,25 @@ export interface ExportGuardResult {
   estimatedRows?: number;
   /** Budget identity key the export was charged to, when a budget is wired. */
   identityKey?: string;
+  /**
+   * Budget units held by the pre-flight reservation
+   * (`preflightReservation` option) on an allowed result. The hold
+   * is not a charge; release it with `releasePreflight` once the
+   * export settles (the Express middleware does this itself).
+   */
+  preflightReservationUnits?: number;
   /** AC-02 attribution, present only when the `attribution` option is enabled. */
   attribution?: ExportAxisAttribution;
 }
 
 export interface ExportGuard {
   checkRequest(req: QuotaRequestLike): Promise<ExportGuardResult>;
+  /**
+   * Release the pre-flight reservation held on an allowed result.
+   * Idempotent per result object, and a no-op for results that
+   * carry no hold.
+   */
+  releasePreflight(result: ExportGuardResult): void;
   readonly maxRowsPerExport: number;
 }
 
@@ -518,6 +574,36 @@ export function createExportGuard(options: ExportGuardOptions): ExportGuard {
             { estimatedRows },
           );
         }
+        // Pre-flight reservation (opt-in): take the hold HERE, in
+        // the framework-agnostic core, so a host gating on
+        // checkRequest directly gets the same reserve-before-serve
+        // discipline the middleware's F-03 hold gives the Express
+        // wiring - including when no row estimate exists, where
+        // F-03 cannot size a hold at all.
+        let preflightReservationUnits: number | undefined;
+        if (options.preflightReservation) {
+          const hold =
+            estimatedRows !== undefined && estimatedRows > 0 ? estimatedRows * 2 : verdict.remaining;
+          if (hold > 0) {
+            if (!options.recordBudget.reserve(identityKey, hold)) {
+              const after = options.recordBudget.check(identityKey, 1);
+              return reject(
+                "record_budget_exceeded",
+                429,
+                {
+                  error: "record_budget_exceeded",
+                  message:
+                    "This identity has received its distinct-record budget for the current window; " +
+                    "narrow the export or retry after the window resets.",
+                  used: after.used,
+                  limit: after.limit,
+                },
+                { estimatedRows },
+              );
+            }
+            preflightReservationUnits = hold;
+          }
+        }
         return {
           allowed: true,
           status: 200,
@@ -529,6 +615,7 @@ export function createExportGuard(options: ExportGuardOptions): ExportGuard {
           },
           ...(estimatedRows !== undefined ? { estimatedRows } : {}),
           identityKey,
+          ...(preflightReservationUnits !== undefined ? { preflightReservationUnits } : {}),
           ...attributionFor(estimatedRows ?? 0),
         };
       }
@@ -568,6 +655,43 @@ export function createExportGuard(options: ExportGuardOptions): ExportGuard {
       }
     }
 
+    // Fall-through: allowed with no budget pricing on this path
+    // (no budget wired, or no extractor and no estimate to price
+    // by). With the pre-flight reservation opted in, an unpriced
+    // path still takes the hold - an export nobody can size is
+    // exactly the drain shape the reservation exists for.
+    if (options.preflightReservation && options.recordBudget && identityKey) {
+      const usageNow = options.recordBudget.usage(identityKey);
+      const hold = usageNow.remaining;
+      if (hold > 0) {
+        if (!options.recordBudget.reserve(identityKey, hold)) {
+          const after = options.recordBudget.check(identityKey, 1);
+          return reject(
+            "record_budget_exceeded",
+            429,
+            {
+              error: "record_budget_exceeded",
+              message:
+                "This identity has received its distinct-record budget for the current window; " +
+                "narrow the export or retry after the window resets.",
+              used: after.used,
+              limit: after.limit,
+            },
+            { estimatedRows },
+          );
+        }
+        return {
+          allowed: true,
+          status: 200,
+          headers: baseHeaders(),
+          ...(estimatedRows !== undefined ? { estimatedRows } : {}),
+          identityKey,
+          preflightReservationUnits: hold,
+          ...attributionFor(estimatedRows ?? 0),
+        };
+      }
+    }
+
     return {
       allowed: true,
       status: 200,
@@ -577,7 +701,20 @@ export function createExportGuard(options: ExportGuardOptions): ExportGuard {
     };
   };
 
-  return { checkRequest, maxRowsPerExport: maxRows };
+  const releasedPreflight = new WeakSet<object>();
+  const releasePreflight = (result: ExportGuardResult): void => {
+    if (!result || typeof result !== "object") return;
+    if (releasedPreflight.has(result)) return;
+    releasedPreflight.add(result);
+    if (!options.recordBudget || !result.identityKey || !result.preflightReservationUnits) return;
+    try {
+      options.recordBudget.release(result.identityKey, result.preflightReservationUnits);
+    } catch {
+      /* Accounting must never break request handling. */
+    }
+  };
+
+  return { checkRequest, releasePreflight, maxRowsPerExport: maxRows };
 }
 
 /** Minimal structural Express-style request for the export middleware. */
@@ -624,6 +761,7 @@ export function createExpressExportGuardMiddleware(options: ExportGuardOptions) 
     let reservedUnits = 0;
     if (
       result.allowed &&
+      result.preflightReservationUnits === undefined &&
       options.recordBudget &&
       options.extractRecordIds &&
       result.identityKey &&
@@ -755,6 +893,9 @@ export function createExpressExportGuardMiddleware(options: ExportGuardOptions) 
               }
               reservedUnits = 0;
             }
+            // The core pre-flight hold (when the guard took one)
+            // comes back at the same settle point.
+            guard.releasePreflight(result);
           }
         };
         const wrapTarget = (target: QuotaExpressResponse): void => {
@@ -793,6 +934,48 @@ export function createExpressExportGuardMiddleware(options: ExportGuardOptions) 
             const chained = originalStatus(code);
             if (chained && chained !== res && typeof chained === "object") {
               wrapTarget(chained as QuotaExpressResponse);
+              return chained;
+            }
+            return chained ?? res;
+          };
+        }
+      } else if (result.preflightReservationUnits !== undefined) {
+        // Core pre-flight hold without the per-record pricing wrap
+        // (no extractor wired): the hold still has to come back
+        // when the response settles, so wrap json/end with a
+        // release-only settle.
+        let released = false;
+        const releaseOnce = (): void => {
+          if (released) return;
+          released = true;
+          guard.releasePreflight(result);
+        };
+        const wrapRelease = (target: QuotaExpressResponse): void => {
+          const marked = target as QuotaExpressResponse & { [WRAPPED]?: boolean };
+          if (marked[WRAPPED]) return;
+          marked[WRAPPED] = true;
+          if (typeof target.json === "function") {
+            const originalJson = target.json.bind(target);
+            target.json = (body: unknown) => {
+              releaseOnce();
+              return originalJson(body);
+            };
+          }
+          if (typeof target.end === "function") {
+            const originalEnd = target.end.bind(target);
+            target.end = (body?: string) => {
+              releaseOnce();
+              return originalEnd(body);
+            };
+          }
+        };
+        wrapRelease(res);
+        if (typeof res.status === "function") {
+          const originalStatus = res.status.bind(res);
+          res.status = (code: number) => {
+            const chained = originalStatus(code);
+            if (chained && chained !== res && typeof chained === "object") {
+              wrapRelease(chained as QuotaExpressResponse);
               return chained;
             }
             return chained ?? res;

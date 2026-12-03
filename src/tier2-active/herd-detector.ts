@@ -461,6 +461,111 @@ export function applyHerdLadder(
 }
 
 /* ------------------------------------------------------------------ */
+/* Scale presets (C-COHORT-ENF calibration lesson, 2026-12-03)         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The size-dependent slice of `HerdDetectorOptions` - the knobs
+ * whose shipped values are calibrated against a dataset size.
+ */
+export interface HerdScaleOptions {
+  combinedCoverageFloor: number;
+  coverageRampDenominator: number;
+  flagThreshold: number;
+  minOwnRecords: number;
+  unionFloor: number;
+  lateJoinerMinUniqueRecords: number;
+}
+
+export interface HerdScalePreset {
+  /** Preset name, for logs and config provenance. */
+  name: "standard" | "small-dataset";
+  /** Dataset size this preset's values were calibrated/measured at. */
+  calibratedAtRecords: number;
+  options: HerdScaleOptions;
+}
+
+/**
+ * The shipped calibration: the lab's 10,000-record target app.
+ * These are exactly the `createHerdDetector` defaults - a host
+ * that passes no scale options gets these values, unchanged.
+ */
+export const HERD_SCALE_STANDARD: HerdScalePreset = {
+  name: "standard",
+  calibratedAtRecords: 10_000,
+  options: {
+    combinedCoverageFloor: 300,
+    coverageRampDenominator: 4_000,
+    flagThreshold: 60,
+    minOwnRecords: 50,
+    unionFloor: 300,
+    lateJoinerMinUniqueRecords: 25,
+  },
+};
+
+/**
+ * The bench-measured rescale (C-COHORT-ENF Phase 1, 2026-12-03):
+ * at a 2,000-record dataset the standard calibration is
+ * structurally unable to flag the rotation shape it exists to
+ * catch - the flag floor (300) sits above the whole 120-record
+ * mission, the link gate (50 own records) sits above the 25-record
+ * page a rotating identity receives, and the ramp denominator
+ * (4,000) is twice the dataset. These values are the exact
+ * configuration the frozen bench PASS was measured under
+ * (COHORT-PLAN.md section 2.2): floor 50, ramp 200, threshold 45,
+ * link gates 10/40, late-joiner floor 10. `flagMinMembers` (3),
+ * `linkOverlapCeiling` (0.10) and `tilingCutThreshold` (0.5) are
+ * NOT rescaled - they are policy, not scale.
+ */
+export const HERD_SCALE_SMALL_DATASET: HerdScalePreset = {
+  name: "small-dataset",
+  calibratedAtRecords: 2_000,
+  options: {
+    combinedCoverageFloor: 50,
+    coverageRampDenominator: 200,
+    flagThreshold: 45,
+    minOwnRecords: 10,
+    unionFloor: 40,
+    lateJoinerMinUniqueRecords: 10,
+  },
+};
+
+/**
+ * Dataset-size boundary between the two measured calibrations.
+ * Chosen at the geometric midpoint of the two calibration points
+ * (2,000 and 10,000), rounded - it is a judgment call between two
+ * measured points, NOT a third measurement.
+ */
+export const HERD_SCALE_SMALL_DATASET_MAX_RECORDS = 4_500;
+
+/**
+ * Pick the scale preset for a dataset of `datasetSize` records.
+ * Sizes at or below `HERD_SCALE_SMALL_DATASET_MAX_RECORDS` get the
+ * bench-measured small-dataset rescale; larger datasets get the
+ * shipped standard calibration. Dataset sizes BETWEEN the two
+ * calibration points (2,000 / 10,000) are unmeasured at either
+ * preset - the selector returns the nearer calibration, and a host
+ * whose dataset sits mid-range should treat the choice as its own
+ * calibration decision (and can pass the option values directly
+ * instead of using a preset).
+ */
+export function herdScalePresetFor(datasetSize: number): HerdScalePreset {
+  if (typeof datasetSize !== "number" || !Number.isFinite(datasetSize) || datasetSize <= 0) {
+    throw new Error("herd-detector: datasetSize must be a positive finite number (fail-closed, C-ABT03R RC-1).");
+  }
+  return datasetSize <= HERD_SCALE_SMALL_DATASET_MAX_RECORDS ? HERD_SCALE_SMALL_DATASET : HERD_SCALE_STANDARD;
+}
+
+/**
+ * The detector options for a dataset of `datasetSize` records,
+ * ready to spread into `createHerdDetector({ ... })`. Host options
+ * passed alongside still win - spread this FIRST.
+ */
+export function herdScaleOptions(datasetSize: number): HerdScaleOptions {
+  return { ...herdScalePresetFor(datasetSize).options };
+}
+
+/* ------------------------------------------------------------------ */
 /* Internals                                                           */
 /* ------------------------------------------------------------------ */
 
