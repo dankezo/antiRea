@@ -32,4 +32,4 @@ jobs:
         working-directory: jsr
         run: |
           echo 'min-release-age=0' > .npmrc
-          npx -y jsr publish
+          npx -y jsr publish --allow-dirty
