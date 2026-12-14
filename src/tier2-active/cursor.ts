@@ -62,6 +62,8 @@
  * tests/abs08-ipv6-token.test.cjs.
  */
 
+import { assertUsableSecret } from "../internal/secret-hygiene";
+
 export type CursorSecret = string | Uint8Array;
 
 export interface MintCursorOptions {
@@ -91,6 +93,13 @@ export interface MintCursorOptions {
    * signal.
    */
   poisoned?: boolean;
+  /**
+   * C-AX03 hardening (3.4.0): when true, minting throws on a
+   * degenerate secret (placeholder values like "change-me", or
+   * under 8 characters). The empty-secret case already throws
+   * unconditionally. Recommended for every new deployment.
+   */
+  requireStrongSecret?: boolean;
 }
 
 export interface VerifyCursorOptions {
@@ -290,6 +299,7 @@ function assertCursorSecretConfigured(secret: CursorSecret, field: string): void
 /** Mint a cursor token for `position` bound to `sessionId`. */
 export function mintCursor(secret: CursorSecret, options: MintCursorOptions): string {
   assertCursorSecretConfigured(secret, "mintCursor: secret");
+  if (options.requireStrongSecret) assertUsableSecret(secret, "mintCursor");
   const now = options.now ?? Date.now();
   const ttlMs = Math.max(1_000, Math.floor(options.ttlMs ?? DEFAULT_CURSOR_TTL_MS) || DEFAULT_CURSOR_TTL_MS);
   const payload: CursorPayload = {

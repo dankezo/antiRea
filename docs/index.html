@@ -234,7 +234,7 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
       "url": "https://antirea.dannyphan.me/",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Node.js 20+",
-      "softwareVersion": "3.3.6",
+      "softwareVersion": "3.5.0",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": {
@@ -261,7 +261,7 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
       "programmingLanguage": "TypeScript",
       "runtimePlatform": "Node.js 20+",
       "license": "https://opensource.org/licenses/MIT",
-      "version": "3.3.6",
+      "version": "3.5.0",
       "targetProduct": {
         "@id": "https://antirea.dannyphan.me/#software"
       }
@@ -274,11 +274,11 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
 
 <header class="site">
   <div class="wrap hd">
-    <a class="wordmark" href="#">anti<b>Rea</b><sup>V3.3.6</sup></a>
+    <a class="wordmark" href="#">anti<b>Rea</b><sup>V3.5.0</sup></a>
     <nav class="main">
       <a class="anch" href="#signals">Signals</a>
       <a class="anch" href="#how">Protocol</a>
-      <a class="anch" href="#release">3.3.6</a>
+      <a class="anch" href="#release">3.5.0</a>
       <a class="anch" href="#mcp">MCP</a>
       <a href="https://lab.dannyphan.me">Super Lab</a>
       <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea">npm</a>
@@ -295,7 +295,7 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
         <p class="kicker"><span class="a">Fig 00</span> - A meter for your dataset</p>
         <h1>Every identity<br>gets a <span class="m">meter.</span></h1>
         <p class="lede">Server-side TypeScript library that meters dataset access per identity and flags coordinated bot abuse. Advisory only.</p>
-        <p class="cta-row"><a class="cta-btn" href="https://lab.dannyphan.me">Test your site with antiRea <span class="mono">3.3.6</span> <i>&rarr;</i></a></p>
+        <p class="cta-row"><a class="cta-btn" href="https://lab.dannyphan.me">Test your site with antiRea <span class="mono">3.5.0</span> <i>&rarr;</i></a></p>
       </div>
       <div class="rail">
         <div class="rail-hd"><span>Install</span><span class="a">Node 20+</span></div>
@@ -304,7 +304,7 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
           <button class="copybtn" type="button" data-copy="npm install @dannyphan190/anti-rea">Copy</button>
         </div>
         <div class="facts">
-          <div><span>VERSION</span><span>3.3.6</span></div>
+          <div><span>VERSION</span><span>3.5.0</span></div>
           <div><span>SIGNAL KINDS</span><span>8</span></div>
           <div><span>RUNTIME DEPS</span><span>0</span></div>
           <div><span>LICENSE</span><span>MIT</span></div>
@@ -388,21 +388,21 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
     </div>
   </section>
 
-  <!-- 3.3.6 -->
+  <!-- 3.5.0 -->
   <section class="band" id="release">
     <div class="wrap">
       <div class="rel-grid">
         <div>
-          <p class="kicker"><span class="a">03</span> - Release 3.3.6</p>
-          <h2>Rotation buys<br>nothing.</h2>
-          <p class="intro">3.3.6 ships the 2026-12-03 lab round against a real Scrapling attacker on the frozen bench twins: price variants that poison an extractor's decisions, enforcement that makes a rotating herd pay as one identity, herd-detector scale presets, and an export hold that closes the one-request drain - plus a correction that retires the pooled session-cost metric quoted since 3.3.3. Everything new is opt-in; no default behaviour changes; runtime dependencies remain zero. Every number below is a lab measurement on a synthetic surface; what was not measured is not claimed.</p>
+          <p class="kicker"><span class="a">03</span> - Release 3.5.0</p>
+          <h2>One budget,<br>every door.</h2>
+          <p class="intro">3.5.0 ships the unified guard plus the signal layer, and includes the previously unpublished 3.4.0 verdict-bag modules in full. Everything new is opt-in; the guard defaults to shadow mode (observe only); runtime dependencies remain zero. Nothing in this release is described as blocking REA or Scrapling, and no absolute blocking claim is made. Every number below is a local lab measurement; what was not measured is not claimed.</p>
         </div>
         <div class="ledger">
-          <div class="led"><code>CANARY</code><div><h4>Decision variants (C-DECISION-CANARY)</h4><p>Same-id price variants served only to flagged identities, derived from the host's own decision cases: the cheapest single-record price change that flips a threshold-on-price outcome, inside a 30% cap, protected positions never varied, list and detail always consistent, quotes always priced true. Lab (catalogue twin, real Scrapling): a 5-entry table flipped the attacker's decisions 10/10 to 5/10 while it still collected 115 real records, and legitimate sessions stayed whole (FP 0/18); a cross-checking attacker found no list/detail mismatch. The scope is partial and printed: catalogue-class price-threshold rules only - the SPA control stayed 9/10. This is decision poisoning, not a block.</p></div></div>
-          <div class="led"><code>COHORT</code><div><h4>Cohort enforcement (C-COHORT-ENF) + scale presets</h4><p>Herd flags gain consequences: a group record budget, a per-member budget freeze at flag time, and echo-window degradation past the group ceiling. Lab (catalogue twin): the rotating attacker was capped at 90 claimed real records - exactly the single-identity outcome - against 108 with enforcement off; a randomized variant landed 76/87/90 across seeds; legitimate arms broke 0 sessions on both sides. The detector also gains named scale presets: the shipped defaults are a 10,000-record calibration, structurally too coarse at 2,000 records, and the small-dataset preset is the exact rescale this PASS was measured under. The SPA app is unmeasured for this mechanism.</p></div></div>
-          <div class="led"><code>EXPORT</code><div><h4>Export pre-flight reservation</h4><p>One banked component of a killed candidate, shipped alone: the export guard can now reserve budget before serving (twice the estimate, or the whole remaining budget when no estimate exists) and refuse 429 when the hold does not fit, so a single export request cannot drain past the ceiling before accounting lands. Measured on the SPA twin's wiring of the same discipline: export denied 5/5 rotating calls, 0 records served, legitimate sessions untouched. The rest of that candidate - anon pool, ledger enforcement, opaque ids, manifest - is not in this release.</p></div></div>
-          <div class="led"><code>HONEST</code><div><h4>What 3.3.6 does not claim</h4><p>No cost claim, and a correction: the pooled session-cost ratios quoted since 3.3.3 (1.32x / 2.20x; the agent arm's 0.408x) aggregated outcome-blind session medians - sessions that failed early were credited as savings - and are retired as evidence; the frozen cost gate remains FAILED and no cost PASS is awarded. Re-baselined, the script arm costs an attacker 1.6-2.4x more requests per claimed real record, which does not flip the mission, and legitimate overhead is approximately zero. Nothing in this release is described as blocking REA or Scrapling. REALTEST twin arms were not re-run; the module spot suites re-run against this build pass 35/35, and the Scrapling bench cells re-pinned to this build reproduce every frozen baseline exactly.</p></div></div>
-          <div class="led"><code>GATE</code><div><h4>Evidence with limits</h4><p>2015 tests: 2013 pass, 0 fail, 2 skipped. Full notes in the <a href="https://github.com/dankezo/antiRea/blob/main/CHANGELOG.md">changelog</a>.</p></div></div>
+          <div class="led"><code>GUARD</code><div><h4>Unified guard (createUnifiedGuard)</h4><p>One server-side distinct-record budget (150 by default) for identities without earned trust, counting pagination, export, sequential and coverage intent against the same budget, with a group budget for coordinated herds and a finite verify-pass allowance (600 plus refill, not an exemption). Hard block only when a session itself uses a canary credential issued to its identity. Mode defaults to "shadow"; "enforce" is explicit host opt-in. Earned trust (7+ clean days by default) exempts budget and friction.</p></div></div>
+          <div class="led"><code>SIGNAL</code><div><h4>Signal layer (evidence only)</h4><p>Sealed-evidence, retired-watch, placement-verify, verify-gate, decode-first, fingerprint-cohort and the canary-replay TOK-01 delta record and score evidence; by themselves they create no friction, caps or blocks (autoBlock is false). A tripped fingerprint cohort can accelerate the guard group budget: measured herd yield 300 to 150 in the lab cell; diverse or untripped groups unchanged at 300.</p></div></div>
+          <div class="led"><code>MEASURED</code><div><h4>REALTEST, enforce mode</h4><p>Local REALTEST range (seed 20541001, dataset 600, stress 10,000): requests 150 single / 240 herd; Playwright bots 150 / 150; stress 150 single / 300 herd; REA 6.8.0 150 single / 300 herd; legitimate groups 0 loss, 0 friction, 0 blocked. Identical to the frozen pre-merge baseline except the tripped-cohort herd cell (300 to 150).</p></div></div>
+          <div class="led"><code>HONEST</code><div><h4>What 3.5.0 does not claim</h4><p>Budgets refill, so this is a rate bound, not a lifetime bound: a patient herd reaches 600/600 in a simulated 24 hours. Scrapling data-plane loss stands: data below the budget, or replayed from a shared store, is still obtained; served data is not uncopyable. The 600-session real-host shadow gate has not been met, so real-traffic false positives are unmeasured. Run "shadow" before "enforce", and watch it live at <a href="https://zeront.dannyphan.me/shadow">zeront.dannyphan.me/shadow</a>.</p></div></div>
+          <div class="led"><code>GATE</code><div><h4>Evidence with limits</h4><p>2130 tests: 2128 pass, 0 fail, 2 skipped. Full notes in the <a href="https://github.com/dankezo/antiRea/blob/main/CHANGELOG.md">changelog</a>.</p></div></div>
         </div>
       </div>
     </div>
@@ -412,8 +412,8 @@ footer{border-top:1px solid var(--line);margin-top:104px;padding:52px 0 60px}
   <section class="band" style="padding-top:72px;padding-bottom:72px">
     <div class="wrap">
       <div class="stats">
-        <div class="stat"><div class="stat-num">3.3<span class="u">.6</span></div><div class="stat-cap">Current release</div></div>
-        <div class="stat"><div class="stat-num">2015</div><div class="stat-cap">Automated tests<br>2013 passing, 2 skipped</div></div>
+        <div class="stat"><div class="stat-num">3.5<span class="u">.0</span></div><div class="stat-cap">Current release</div></div>
+        <div class="stat"><div class="stat-num">2130</div><div class="stat-cap">Automated tests<br>2128 passing, 2 skipped</div></div>
         <div class="stat"><div class="stat-num">0</div><div class="stat-cap">Runtime<br>dependencies</div></div>
         <div class="stat"><div class="stat-num">MIT</div><div class="stat-cap">License<br>Use it anywhere</div></div>
       </div>

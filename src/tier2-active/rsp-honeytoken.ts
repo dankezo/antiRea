@@ -57,9 +57,21 @@ function derivedChars(secret: string | Uint8Array, ip: string, seed: string, alp
   return out;
 }
 
-export function createRspHoneytokenPlants(options: RspHoneytokenOptions): RspHoneytokenPlants {
+export function createRspHoneytokenPlants(options: RspHoneytokenOptions & {
+  /**
+   * C-AX02 window (3.4.0, opt-in): when set, a planted credential
+   * stops resolving via `present` this many ms after it was served -
+   * a harvested plant ages out instead of staying valid forever
+   * (the audit's `persistent` class). Off by default: plants behave
+   * exactly as before. `now` is an injectable clock for tests.
+   */
+  ttlMs?: number;
+  now?: () => number;
+}): RspHoneytokenPlants {
   const secret = options.secret;
-  const registry = new Map<string, { ip: string; path: string }>();
+  const ttlMs = options.ttlMs;
+  const now = options.now ?? (() => Date.now());
+  const registry = new Map<string, { ip: string; path: string; plantedAt: number }>();
   const events: RspPlantEvent[] = [];
 
   function plantCredential(ip: string, path: string, prefix = "fk"): string {
@@ -81,11 +93,14 @@ export function createRspHoneytokenPlants(options: RspHoneytokenOptions): RspHon
     const password = plantCredential(ip, path, "fk");
     const event: RspPlantEvent = { kind: "plant", ip, path, plantedUser: "db_user", plantedPass: password };
     events.push(event);
-    registry.set("db_user\0" + password, { ip, path });
+    registry.set("db_user\0" + password, { ip, path, plantedAt: now() });
     return { password, planted: true, event };
   }
   function present(user: string, pass: string) {
-    return registry.get(user + "\0" + pass) ?? null;
+    const row = registry.get(user + "\0" + pass);
+    if (!row) return null;
+    if (ttlMs !== undefined && now() - row.plantedAt > ttlMs) return null;
+    return { ip: row.ip, path: row.path };
   }
   return { plantCredential, plantAwsId, isPlaceholderPath, serve, present, plantEvents: () => events };
 }

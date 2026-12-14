@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea"><img src="https://img.shields.io/npm/v/@dannyphan190/anti-rea.svg" alt="npm version"></a>
   <a href="https://github.com/dankezo/antiRea/actions/workflows/ci.yml"><img src="https://github.com/dankezo/antiRea/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-1992%20total-informational" alt="tests: 1992 total"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-2130%20total-informational" alt="tests: 2130 total"></a>
 </p>
 
 <p align="center">
@@ -168,17 +168,62 @@ belongs in-process, in your own app.
 
 ## Latest release
 
-### v3.3.6 - The Scrapling-defense release
+### v3.5.0 - Unified guard and signal layer
 
-The 2026-12-03 lab round against a real Scrapling attacker on the frozen bench twins, shipped: two PASS-lab mechanisms, one banked component of a KILLed candidate, herd-detector scale presets, and a cost-evidence correction. Everything new is opt-in and OFF by default; runtime dependencies remain zero; a host that enables nothing gets byte-identical behaviour to 3.3.5. No cost claim: the pooled session-cost metric quoted since 3.3.3 is retired as evidence (correction below), and the frozen gate-2 FAIL stands. Nothing here is described as blocking REA or Scrapling.
+3.5.0 ships the previously unpublished 3.4.0 verdict-bag modules
+(see the changelog entry for 3.4.0, included in full here) plus a
+new consequence surface and a signal layer. Everything new is
+opt-in; runtime dependencies remain zero. Nothing in this release
+is described as blocking REA or Scrapling, and no absolute
+blocking claim is made for any attacker.
 
-- **Decision variants (C-DECISION-CANARY, `deriveDecisionVariantTable` / `createDecisionVariantServing`):** same-id price variants served only to host-flagged identities, derived from the host's own observed decision cases - per case the cheapest single-record price change that flips a threshold-on-price outcome, inside a 30% delta cap, protected positions/ids never varied, list and detail always consistent, and the quote path always pricing true. Lab (catalog twin): decisions flipped 10/10 -> 5/10 at claimed_real 115, FP 0/18; a cross-checking attacker found 0 list/detail mismatches. Scope is PARTIAL by verdict: catalog-class threshold-on-price rules only - the SPA negative control stayed 9/10, and the attacker still collected 115 real records. Decision poisoning, not a block.
-- **Cohort enforcement (C-COHORT-ENF, `createCohortEnforcement`):** the wiring that gives herd flags consequences - a group record budget keyed by herd group, per-member budget freeze at flag time, echo-window degradation past the group ceiling, frontier-provisional degradation for the rotation's next identity, and the abstention discipline as law (`graduated_only` never enrolled; overlapping bystanders spared). Lab (catalog twin, small-dataset detector scale): rotating attacker capped at 90 claimed real - exactly the single-identity outcome - against 108 with enforcement off; randomized variant 76/87/90 across seeds; legit arms 0 broken on both sides (Phase 1's KILL was triggered solely by a bench quota confound; the corrected re-run's PASS and the original KILL both stand in the record). `groupCeiling` is a required host declaration; the bench wired 3.3.3-as-wired, and the SPA app is unmeasured for this mechanism.
-- **Herd scale presets (`HERD_SCALE_STANDARD` / `HERD_SCALE_SMALL_DATASET` / `herdScaleOptions`):** the detector's size-dependent configuration, named. The shipped defaults are a 10,000-record calibration and are structurally too coarse at 2,000 records (the flag floor sits above the whole mission); the small-dataset preset is the exact rescale the cohort PASS was measured under. The standard preset is exactly the shipped defaults - nothing changes for a host that passes nothing. The 4,500-record selector boundary is a judgment call between two measured points, not a third measurement.
-- **Export pre-flight reservation (`createExportGuard` gains `preflightReservation`, default off):** the one banked component of the KILLed C-DISCOVERY-LEDGER - `checkRequest` reserves budget before an export is served (2x the estimate, or the whole remaining budget when no estimate exists) and rejects 429 when the hold does not fit, so one request cannot drain past the ceiling before accounting lands. Measured on the SPA twin's wiring of the same discipline: export denied 5/5 rotating calls, 0 records served, legit untouched. The rest of that candidate (anon pool, tail-only ledger, opaque ids, unified ledger, manifest) is NOT built.
-- **Cost-evidence correction (C-COST-NORM, docs only):** the pooled session-cost ratio is retired as evidence - the 3.3.3 figures (1.32x / 2.20x lab, 0.836x / 1.676x installed) and the agent arm's 0.408x aggregate outcome-blind session medians, crediting sessions that failed early on a falsified surface as savings. Re-baselined: agent arm, outcome-conditioned (SPA BASE median 119,092 tokens per successful session at 2/3 success; FULL 0/3 at up to 76,849 tokens/session - cost per successful extraction not attained); script arm, requests per claimed real record (SPA 0.050 / 0.083 / 0.120, catalog 0.058 / 0.092 / 0.111 for BASE / FULL / FULL-DECOY - a real 1.6-2.4x cost layer that does not flip the mission); legit overhead ~0; rotation restores the mission at ~unchanged request cost; the cheapest attacker path remains the unguarded export. No cost PASS is awarded.
+- **Unified guard (`createUnifiedGuard`, also exported as the U3
+  guard):** one server-side guard that bounds how many distinct
+  real records an identity without earned trust can receive
+  (150 by default), with export and sequential/coverage intent
+  counted against the same budget, a group budget for coordinated
+  herds, and a hard block only when a session itself uses a
+  canary credential issued to its identity. Mode defaults to
+  `"shadow"` (observe only, no friction, no caps, no blocks);
+  `"enforce"` is an explicit host opt-in and `"off"` is a no-op.
+  Earned trust (7+ clean days by default) exempts budget and
+  friction. A verify pass earns a finite allowance (600 distinct
+  records plus refill), not an exemption.
+- **Signal layer (evidence only):** sealed-evidence,
+  retired-watch, placement-verify, verify-gate, decode-first,
+  fingerprint-cohort and the canary-replay TOK-01 delta. These
+  record and score evidence; by themselves they create no
+  friction, caps or blocks (`autoBlock` is false). A tripped
+  fingerprint cohort can accelerate the unified guard's group
+  budget (measured herd yield 300 -> 150 in the lab cell below);
+  an untripped or diverse-fingerprint group is unchanged.
+- **Measured (local REALTEST range, seed 20541001, dataset 600,
+  stress 10,000, unified branch in enforce mode):** requests
+  single 150, herd of 10 identities 240; Playwright bot-humanlike
+  and bot-rotate 150 each; stress single 150, herd of 20
+  identities 300; REA 6.8.0 single 150, herd 300; legitimate
+  normal/heavy/aged/shared/chapter groups 0 data loss, 0
+  friction, 0 blocked in every group. These match the frozen
+  pre-merge baseline cell for cell; the only improvement over
+  baseline is the tripped-cohort herd cell (300 -> 150).
+- **Rate bound, not lifetime bound:** budgets refill. A patient
+  herd that waits out the refill reaches the full 600/600 in a
+  simulated 24 hours. antiRea raises the time and identity cost
+  of bulk extraction; it does not make a public dataset
+  uncopyable given enough time and identities.
+- **Scrapling data-plane loss stands:** a scraper that only
+  needs the records below the budget, or that replays data from
+  a shared store, still gets that data. Yield is bounded, served
+  data is not made uncopyable.
+- **Real-traffic gate not yet met:** the 600-session real-host
+  shadow gate (600+ legitimate flagged sessions on a consenting
+  production host) has not been run. False-positive behaviour on
+  real traffic is therefore unmeasured; run `"shadow"` first and
+  read the logs before enabling `"enforce"`.
 
-2015 tests: 2013 passed, none failed, 2 skipped. REALTEST module spot suites re-run against this build: 35/35 PASS. Scrapling bench spot cells re-run with the bench re-pinned to this build reproduce every frozen baseline exactly (FULL-DECOY 108/12 and decisions 10/10; catalog targeted 115 real, decisions 5/10, legit 0/18; cohort rotate 108 off / 90 claimed and 92 union on; SPA export denied 5/5). The REALTEST twin/agent arms were not re-run and are reported NOT RUN, not passed. The MCP wrapper pin for this release is a separate publish step.
+2128 tests passed, none failed, 2 skipped (2130 total), plus the
+static audit in `npm run check`. The MCP wrapper pin for this
+release is a separate publish step.
 
 Earlier releases: see the [Changelog](CHANGELOG.md).
 
@@ -276,6 +321,14 @@ numbers: [docs/evidence/independent-bench-3.3.3-2026-11-27.md](docs/evidence/ind
   not a real user population, and are labelled `uncalibrated: true`
   wherever they are mentioned. See the calibration pilot below.
 - Client-side pieces are traceability aids, not access control.
+- The unified guard bounds yield per identity and per group, and
+  budgets refill over time: a patient herd reaches the full
+  dataset in about 24 hours in simulation. It is a rate bound,
+  not a lifetime bound, and it does not block REA, Scrapling or
+  any other client absolutely.
+- The unified guard defaults to `"shadow"`; `"enforce"` is opt-in.
+  The 600-session real-host shadow gate has not been met yet, so
+  real-traffic false positives are unmeasured. Shadow first.
 - No client-side bot-blocking tricks and no prompt injections:
   they do not hold up, and they are not ethical controls.
   See [docs/REFERENCES.md](docs/REFERENCES.md).
@@ -297,8 +350,8 @@ python -m playwright install chromium firefox webkit
 python benchmark/run_all.py --browsers chromium,firefox,webkit --iterations 5
 ```
 
-Working on the repo itself: `npm run check` compiles, runs **1683
-automated tests** (1681 passing, none failing, 2 skipped) and
+Working on the repo itself: `npm run check` compiles, runs **2130
+automated tests** (2128 passing, none failing, 2 skipped) and
 performs static checks. Scan a public build before deploying with
 `node scripts/run-audit.cjs /path/to/dist` or
 `python3 scripts/verify-build.py /path/to/dist`.

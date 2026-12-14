@@ -30,22 +30,41 @@ export interface RspCanaryLinks {
   attributeClick(token: string, presenterIp?: string): { ip: string; label: string; presenterIp: string | null; loggedUnderIssuingIp: boolean } | null;
 }
 
-export function createRspCanaryLinks(options: { secret: string | Uint8Array }): RspCanaryLinks {
+export function createRspCanaryLinks(options: {
+  secret: string | Uint8Array;
+  /**
+   * C-AX02 window (3.4.0, opt-in): when set, an issued token stops
+   * resolving / attributing this many ms after issue - a harvested
+   * link ages out instead of staying valid forever (the audit's
+   * `persistent` class). Off by default. `now` is an injectable
+   * clock for tests.
+   */
+  ttlMs?: number;
+  now?: () => number;
+}): RspCanaryLinks {
   const secret = options.secret;
-  const issued = new Map<string, { ip: string; label: string }>();
+  const ttlMs = options.ttlMs;
+  const now = options.now ?? (() => Date.now());
+  const issued = new Map<string, { ip: string; label: string; issuedAt: number }>();
 
   function token(ip: string, label: string): string {
     return rspHmacHex(secret, ip + "\n" + label).slice(0, 16);
   }
   function issue(ip: string, labels: readonly string[] = RSP_CANARY_LABELS) {
-    for (const label of labels) issued.set(token(ip, label), { ip, label });
+    for (const label of labels) issued.set(token(ip, label), { ip, label, issuedAt: now() });
     return issued;
   }
+  function live(t: string): { ip: string; label: string } | null {
+    const row = issued.get(t);
+    if (!row) return null;
+    if (ttlMs !== undefined && now() - row.issuedAt > ttlMs) return null;
+    return { ip: row.ip, label: row.label };
+  }
   function resolve(t: string) {
-    return issued.get(t) ?? null;
+    return live(t);
   }
   function attributeClick(t: string, presenterIp?: string) {
-    const row = issued.get(t);
+    const row = live(t);
     if (!row) return null;
     return {
       ip: row.ip,

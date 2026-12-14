@@ -68,6 +68,8 @@
  * comparison per presented id.
  */
 
+import { assertUsableSecret } from "../internal/secret-hygiene";
+
 export type EchoSecret = string | Uint8Array;
 
 export interface MintEchoIdOptions {
@@ -79,6 +81,13 @@ export interface MintEchoIdOptions {
   ttlMs?: number;
   /** Clock override (ms since epoch), mainly for tests. Defaults to `Date.now`. */
   now?: number;
+  /**
+   * C-AX03 hardening (3.4.0): when true, minting throws on a
+   * degenerate secret (placeholder values like "change-me", or
+   * under 8 characters). The empty-secret case already throws
+   * unconditionally. Recommended for every new deployment.
+   */
+  requireStrongSecret?: boolean;
 }
 
 export interface VerifyEchoIdOptions {
@@ -253,6 +262,7 @@ const signatureMatches = (secret: EchoSecret, payloadPart: string, presented: Ui
  */
 export function mintEchoId(secret: EchoSecret, options: MintEchoIdOptions): string {
   assertEchoSecretConfigured(secret, "mintEchoId: secret");
+  if (options.requireStrongSecret) assertUsableSecret(secret, "mintEchoId");
   if (typeof options.mintedFor !== "string" || options.mintedFor.length === 0) {
     throw new Error("mintEchoId: mintedFor must be a non-empty identity string");
   }

@@ -106,6 +106,47 @@
 
 No performance percentages are supplied. Any new claim requires a test, adversary model, baseline control, confidence intervals, and evidence published using [BENCHMARK_PROTOCOL](BENCHMARK_PROTOCOL.md).
 
+## 3.4.0 additions - limits stated with the items
+
+- **Haul guard (G-A1 + G-C1).** The cap and pool ceiling are host
+  declarations calibrated to the host's own legit distribution; the
+  lab's 50 / 90 are bench values, not recommendations. A capped
+  identity is not accused of anything - a heavy legitimate reader
+  hits the same cap. The pool binds anonymous traffic only.
+- **Threshold mirror (G-B1-DIR).** Defeats the snapshot-decision
+  surface only. A quote / checkout path that prices from truth
+  reveals the true price to a flagged identity exactly (measured
+  8/8 in the lab); mirror that path as well or accept the flank.
+- **Rank persistence (C26).** The lab PASS is internal-validity
+  only: thresholds and teeth were measured on the same generator
+  family that produced the predecessor candidate's evidence. No
+  outside-generator or real-traffic validation exists. Stronger
+  evaders (amplitude >= 50%, random-walk drift) are unmeasured, and
+  the LAUNCH false-positive margin is thin (individual seeds
+  2.25-2.50% against a 2% bar).
+- **Fan-in first (C24).** Advisory only, permanently: a viral
+  drive-by wave is the same shape in this statistic. The DEEP
+  resource group was dropped by measurement and the module refuses
+  to score it. Hub-first and referrer-spoofing herds are blind
+  spots by measurement (0/42 each).
+- **Strata friction (Lane D).** ADVISORY, not PASS: the
+  single-identity multiplier measured 3.07x against the frozen 4x
+  bar. Arming thresholds are corpus-derived; a host whose legit
+  traffic crosses them arms the delay against its own users.
+- **Bezier trajectory (C-BEZ01).** Simulated arms only. The
+  real-human arm was never measured (the farm corpus has no
+  mouse-coordinate field); a driver that adds tremor and mid-course
+  corrections leaves this statistic's reach.
+- **Seed cohort (C-SEED01), replay-era (C-CAS01), stealth audit
+  (C-STEALTH01-R2), closed-shadow decoy (C-CSR01).** All measured
+  on synthetic populations or lab pages only; each is an advisory
+  signal, none is evidence about a specific real session, and none
+  may serve as a sole gate.
+- **ClientHello buffer (C-JA3CB).** A capture method, not a signal.
+  The second request on a keep-alive connection receives no hello
+  by construction; connections that close unobserved leave stale
+  entries unless the host sets the TTL.
+
 ## Step-up proof: presence is host-defined, verification is not (ABP-01)
 
 A step-up proof is only ever accepted by verifying its VALUE: the
@@ -149,3 +190,43 @@ Client IP comes from the connection unless a configured trusted proxy says other
 ## PoW difficulty (ABS-12)
 
 No shipped antiRea module issues a proof-of-work difficulty: step-up proofs verify a host-run challenge, the 402 responder shapes a consequence, and the ABS-06 clock measures elapsed time. The neighbour failure (difficulty 4 for a score-0 and a score-75 client alike) is therefore a design rule for host challenge issuance and for any future SDK challenge surface: difficulty must be a function of the assessed score, never a fixed constant. The scaling helper itself is registered separately (WDN-07); tests/abs12-pow-difficulty.test.cjs pins that no shipped step-up surface carries a difficulty today.
+
+## Unified guard and big-version signal layer (3.5.0)
+
+- `createUnifiedGuard` / `createU3Guard` ship in 3.5.0 with mode
+  default `"shadow"` (observe only); `"enforce"` is explicit host
+  opt-in and `"off"` is a no-op. New-user export is capped by
+  the same budget as pagination (150 distinct records default)
+  until earned trust, which is a real tradeoff for legitimate
+  first-day exporters. Verify-pass earns a finite allowance
+  (600 + refill), not an exemption. Chapter reading above the
+  pace limit (6000 records/min default) is capped by design.
+- No absolute blocking claim: this release does not block REA,
+  Scrapling or any other client absolutely. It bounds distinct
+  real records per identity and per coordinated group, and it
+  hard-blocks only a session that itself uses a canary
+  credential issued to its identity.
+- Rate bound, not lifetime bound: budgets refill (60/hour on the
+  verify allowance by default). A patient herd that waits out
+  the refill reaches the full 600/600 dataset in a simulated
+  24 hours. Given enough time and identities, a public dataset
+  can still be copied; the cost is time, identities and
+  visibility.
+- Scrapling data-plane loss: a scraper that only needs the
+  records below the budget, or that replays from a shared exfil
+  store, still gets that data; antiRea bounds yield, it does not
+  make served data uncopyable.
+- Real-traffic gate not yet met: the 600-session real-host
+  shadow gate (>=600 legitimate flagged sessions on a consenting
+  production host) has not been run, so false-positive behaviour
+  on real traffic (qL) is unmeasured. Run `"shadow"` and read
+  the logs before enabling `"enforce"`.
+- Big-version signal modules (sealed-evidence, retired-watch,
+  placement-verify, verify-gate, decode-first,
+  fingerprint-cohort, canary-replay TOK-01 delta) are evidence
+  and signal only: consequence "none", autoBlock false. They
+  never create friction, caps or blocks by themselves. The one
+  wired consequence is the tripped-cohort accelerator on the
+  unified guard group budget (lab herd 300 -> 150); its worst
+  case, a shared fingerprint with tripped decoys, bounds a
+  legitimate group at 150 too.

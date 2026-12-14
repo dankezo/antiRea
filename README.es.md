@@ -20,7 +20,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea"><img src="https://img.shields.io/npm/v/@dannyphan190/anti-rea.svg" alt="npm version"></a>
   <a href="https://github.com/dankezo/antiRea/actions/workflows/ci.yml"><img src="https://github.com/dankezo/antiRea/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-1683%20total-informational" alt="tests: 1683 total"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-2130%20total-informational" alt="tests: 2130 total"></a>
 </p>
 
 <p align="center">
@@ -177,6 +177,23 @@ Es un canal de evaluación y demostración. La protección en producción
 sigue perteneciendo al proceso, dentro de tu propia aplicación.
 
 ## Última versión
+
+### v3.5.0 - Unified guard y capa de señales
+
+3.5.0 publica los módulos de la 3.4.0 (build local, nunca
+publicada por separado) más el unified guard
+(`createUnifiedGuard`, modo `"shadow"` por defecto, `"enforce"`
+opt-in) y la capa de señales (solo evidencia, `autoBlock` false).
+Sin afirmación de bloqueo absoluto de REA o Scrapling: los
+presupuestos se recargan, así que es un límite de ritmo, no de
+por vida (una manada paciente llega a 600/600 en 24 h simuladas),
+la pérdida en el plano de datos de Scrapling permanece, y la
+puerta shadow de 600 sesiones en un host real aún no se ha
+cumplido. REALTEST local: requests 150/240, bots Playwright
+150/150, stress 150/300, REA 6.8.0 150/300, tráfico legítimo sin
+pérdidas, fricción ni bloqueos. 2128 tests superados, 0 fallos,
+2 omitidos. Detalle completo en el README en inglés y el
+changelog.
 
 ### v3.3.0 - La superficie señuelo: la copia se construye desde nuestro mapa
 

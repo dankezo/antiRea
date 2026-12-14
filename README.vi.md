@@ -19,7 +19,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea"><img src="https://img.shields.io/npm/v/@dannyphan190/anti-rea.svg" alt="npm version"></a>
   <a href="https://github.com/dankezo/antiRea/actions/workflows/ci.yml"><img src="https://github.com/dankezo/antiRea/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-1683%20total-informational" alt="tests: 1683 total"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-2130%20total-informational" alt="tests: 2130 total"></a>
 </p>
 
 <p align="center">
@@ -174,28 +174,38 @@ in-process, trong chính ứng dụng của bạn.
 
 ## Bản phát hành mới nhất
 
-### v3.3.0 - Bề mặt decoy: bản sao được dựng từ bản đồ của ta
+### v3.5.0 - Unified guard và lớp tín hiệu
 
-Meter giới hạn kẻ trích xuất lấy được bao nhiêu; bản này làm nhiễm chính thứ mà các bản sao được dựng từ đó. Host công bố một bề mặt decoy - endpoint, spec, ví dụ mẫu - chỉ tồn tại để bị sao chép, trong khi bề mặt thật không hề bị chạm. Tất cả đều opt-in và mặc định TẮT; host không bật gì thì hành vi đúng như 3.2.0.
+3.5.0 phát hành toàn bộ module của bản 3.4.0 (bản local, chưa từng
+phát hành riêng) cộng unified guard và lớp tín hiệu mới. Mọi thứ
+mới đều opt-in; runtime vẫn zero dependency. Bản này không tuyên
+bố chặn tuyệt đối REA, Scrapling hay bất kỳ client nào.
 
-- **Gói discovery và spec decoy (`generateDecoySurface`, `buildDecoyOpenApiSpec`, `createDecoySurface`):** một registry sinh ra block disallow trong robots, sitemap và một OpenAPI spec khai cả decoy sống lẫn endpoint phantom không bao giờ được phục vụ. Trong các trial ở lab, kênh máy-đọc mang 8/8 decoy vào capture của kẻ trích xuất với footprint người dùng thật bằng 0, và 4/4 decoy sống cộng 2/2 phantom vào bản đồ của nó với 0 cờ.
-- **Mâu thuẫn cần đủ hai nửa (A3 + A5 + A6):** feed được spec chứng thực và ví dụ mẫu, mỗi thứ riêng lẻ đo được bằng 0; kết hợp với các vi phạm bất biến liên route được trồng sẵn trong dữ liệu decoy, chúng đưa 36 cặp mâu thuẫn có chứng thực và 10/10 vi phạm join sống sót vào capture, kẻ trích xuất báo 0 mâu thuẫn.
-- **Join khóa theo identity và expandable bẫy ngân sách (A7 + A8):** join của decoy chỉ resolve dưới đúng identity đã trích xuất - capture gộp hai identity mồ côi 30/30 join (100%) so với 0/30 dưới một identity - và các expansion khai trong spec tính phí subresource tổng hợp vào cùng ngân sách bản ghi, kéo yield thật mỗi identity từ 150 xuống 50 bản ghi (-66,7%).
-- **Liều canary (`planCanaryInterleave`, opt-in, code không đặt mặc định):** host trộn bản ghi tổng hợp của chính mình theo liều tự khai ở mỗi lần gọi (khuyến nghị trong tài liệu là 10%); đáp ứng liều đo được là tuyến tính (trồng 10% bị hút đúng 10,0%; 25% bị hút 24,7%), mỗi canary mang tag HMAC khóa theo identity phục vụ. Qua trial agent-loop, bề mặt decoy nhân chi phí token của một extractor LLM lên 2,09 lần (median 7.101 so với 14.808 token mỗi phiên) trong khi meter 150 giữ nguyên ở mọi arm.
-- **REALTEST-3.3: LAUNCHABLE.** Bài test phát hành chuẩn chạy REA 6.9.0 thật tấn công bản build này: một identity dừng ở 150 bản ghi với export bằng 0, arm xoay identity lấy 1.445/10.000 trong khi bản đối chứng 2.9.3 bị rút cạn 10.000, và traffic hợp lệ có 0 false positive. Cổng phát hành 17/17. Dòng K1 (decoy mang chỉ thị) vẫn parked và không có trong bản này; MCP wrapper giữ 2.8.2.
+- **Unified guard (`createUnifiedGuard`):** ngân sách bản ghi thật
+  phân biệt theo danh tính (mặc định 150) cho danh tính chưa có
+  earned trust, tính cả pagination, export và ý định quét; ngân
+  sách nhóm cho bầy đàn phối hợp; chỉ chặn cứng phiên tự dùng
+  canary credential cấp cho chính danh tính của nó. Mặc định
+  `"shadow"` (chỉ quan sát); `"enforce"` là opt-in rõ ràng của host.
+- **Lớp tín hiệu (chỉ bằng chứng):** sealed-evidence,
+  retired-watch, placement-verify, verify-gate, decode-first,
+  fingerprint-cohort và canary-replay TOK-01. Tự chúng không tạo
+  ma sát, giới hạn hay chặn (`autoBlock` false). Cohort vân tay đã
+  trip có thể tăng tốc ngân sách nhóm (bầy đàn trong lab
+  300 -> 150).
+- **Số đo (REALTEST local, seed 20541001, 600 bản ghi, stress
+  10.000, chế độ enforce):** requests 150 đơn / 240 bầy; bot
+  Playwright 150 / 150; stress 150 / 300; REA 6.8.0 150 / 300;
+  người dùng hợp lệ 0 mất dữ liệu, 0 ma sát, 0 bị chặn.
+- **Giới hạn nói thẳng:** ngân sách tự hồi theo thời gian, nên đây
+  là giới hạn tốc độ, không phải giới hạn trọn đời - bầy đàn kiên
+  nhẫn đạt đủ 600/600 trong mô phỏng 24 giờ. Mất mát tầng dữ liệu
+  với Scrapling vẫn còn: dữ liệu dưới ngân sách vẫn lấy được.
+  Cổng shadow 600 phiên trên host thật chưa đạt, nên false
+  positive trên traffic thật chưa được đo; hãy chạy `"shadow"`
+  trước `"enforce"`.
 
-1725 test: 1723 đạt, không lỗi, 2 bỏ qua.
-
-### v3.2.0 - Bề mặt đa hình theo từng host: anti-reverse có hạn dùng
-
-Các canary trap path đóng gói sẵn trước đây giống hệt trên mọi deployment - đọc SDK 1 lần là biết bẫy của mọi site mãi mãi. Bản này biến bề mặt của mỗi deployment thành một hình dạng khác nhau và xoay vòng theo tuần. Tất cả đều opt-in và advisory; không mặc định nào thay đổi.
-
-- **Bề mặt đa hình (`derivePolymorphCanaryPaths`, `derivePolymorphSurface`):** sinh canary trap path trông tự nhiên từ seed của host và epoch theo tuần (tất định, chỉ dùng SHA-256, không thêm dependency) rồi truyền cho bộ máy canary đang dùng. Path của epoch trước quay lại thành retired trap - chỉ giữ detector, nên ai chạm vào là đang dùng intel cũ hoặc ăn trộm.
-- **Toàn vẹn variant (`buildVariantManifest`, `verifyVariantManifest`):** manifest SHA-256 trên các file của variant. Việc kiểm tra không bao giờ throw và không bao giờ chặn; nó trả một object tín hiệu kèm lý do lệch cho từng file để host ghi log hoặc cảnh báo.
-- **Generator đa hình (`tools/polymorph/`):** tool build-time làm rối 4 module bề mặt (cursor, canary-echo, fake-endpoints, trap-paths) theo seed của host, nhúng watermark fingerprint bất hoạt để truy nguồn rò rỉ (traitor tracing), thêm dead code mồi hợp lý và ghi surface manifest. javascript-obfuscator chỉ là tool build-time tuỳ chọn cho generator; runtime của SDK vẫn zero-dependency.
-- **Số đo (prototype lab, 19/11/2026):** module bề mặt đã biến đổi tốn khoảng 1,6 lần CPU trên đường cursor và +11,7% kích thước trên 4 module; trên variant do chính generator của bản này sinh ra, 7 file test bề mặt đạt 72/72, fuzz vi phân cursor 2.000 ca giống bản sạch từng byte, token echo cross-verify 500/500 cả hai chiều. Bài test agent đọc code thật chưa chạy, nên không tuyên bố mức khó phân tích tự động tăng bao nhiêu.
-
-1683 test: 1681 đạt, không lỗi, 2 bỏ qua.
+2128 test đạt, 0 lỗi, 2 bỏ qua (tổng 2130).
 
 Các bản phát hành trước: xem [Changelog](CHANGELOG.md).
 
@@ -259,6 +269,8 @@ app.use("/api/", createExpressQuotaMiddleware({
   trình hiệu chuẩn thí điểm bên dưới.
 - Các mảnh phía client là công cụ truy vết, không phải kiểm soát
   truy cập.
+- Unified guard mặc định `"shadow"`, `"enforce"` là opt-in; cổng
+  shadow 600 phiên trên host thật chưa đạt.
 - Không thủ thuật chặn bot phía client và không prompt injection:
   chúng không trụ được, và chúng không phải biện pháp kiểm soát có
   đạo đức.
@@ -281,8 +293,8 @@ python -m playwright install chromium firefox webkit
 python benchmark/run_all.py --browsers chromium,firefox,webkit --iterations 5
 ```
 
-Làm việc trên chính repo: `npm run check` biên dịch, chạy **1683
-test tự động** (1681 đạt, không lỗi, 2 bỏ qua) và thực
+Làm việc trên chính repo: `npm run check` biên dịch, chạy **2130
+test tự động** (2128 đạt, không lỗi, 2 bỏ qua) và thực
 hiện các kiểm tra tĩnh. Quét một bản build công khai trước khi
 deploy bằng `node scripts/run-audit.cjs /path/to/dist` hoặc
 `python3 scripts/verify-build.py /path/to/dist`.

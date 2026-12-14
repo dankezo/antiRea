@@ -1,5 +1,187 @@
 # Changelog
 
+## 3.5.0 - 2026-12-14
+
+The unified-guard release. 3.5.0 includes the full 3.4.0
+verdict-bag build below (3.4.0 was a local build and was never
+published separately; its modules ship here for the first time)
+plus the unified guard and the big-version signal layer.
+Everything new is opt-in; runtime dependencies remain zero.
+Nothing in this release is described as blocking REA or
+Scrapling, and no absolute blocking claim is made.
+
+- **Unified guard (`createUnifiedGuard` / U3 guard, NEW):**
+  server-side distinct-record budget (150 by default) for
+  identities without earned trust, counting pagination, export,
+  sequential and coverage intent against the same budget; group
+  budget for coordinated herds; finite verify-pass allowance
+  (600 plus refill, not an exemption); hard block only when a
+  session itself uses a canary credential issued to its
+  identity. Mode defaults to `"shadow"` (observe only);
+  `"enforce"` is explicit host opt-in, `"off"` is a no-op.
+  Earned trust (7+ clean days by default) exempts budget and
+  friction.
+- **Signal layer (NEW, evidence only):** sealed-evidence,
+  retired-watch, placement-verify, verify-gate, decode-first
+  (effort signal, tier-1 only), fingerprint-cohort (signal
+  only) and the canary-replay TOK-01 delta (echo label, retired
+  class, flood cap, `autoBlock` false). Signal modules never
+  create friction, caps or blocks by themselves. A tripped
+  fingerprint cohort accelerates the unified guard group budget:
+  measured herd yield 300 -> 150 in the lab cell; diverse or
+  untripped groups unchanged at 300, with a documented worst
+  case (shared fingerprint plus tripped decoys) at 150.
+- **Measured (local REALTEST range, seed 20541001, dataset 600,
+  stress 10,000, enforce mode):** requests 150 single / 240 herd;
+  Playwright bots 150 / 150; stress 150 single / 300 herd;
+  REA 6.8.0 150 single / 300 herd; legitimate groups 0 loss,
+  0 friction, 0 blocked. Identical to the frozen pre-merge
+  baseline except the tripped-cohort herd cell (300 -> 150).
+- **Limits, printed with the release:** budgets refill, so this
+  is a rate bound, not a lifetime bound - a patient herd reaches
+  600/600 in a simulated 24 hours. Scrapling data-plane loss
+  stands: data below the budget, or replayed from a shared
+  store, is still obtained; served data is not uncopyable. The
+  600-session real-host shadow gate has not been met, so
+  real-traffic false positives are unmeasured; run `"shadow"`
+  before `"enforce"`.
+- **Tests:** 2128 passed, 0 failed, 2 skipped (2130 total), plus
+  the static audit in `npm run check`. Deferred, not in this
+  release: aggregate-store candidates awaiting scaling decisions,
+  the VGL-02 ladder (advisory, calibration), and real-credential
+  key lifecycle work.
+
+## 3.4.0 - 2026-12-07 (local build, never published separately; included in 3.5.0)
+
+The verdict-bag build: every candidate in the research bag holding a
+PASS-lab or ADVISORY verdict was ported, on Danny's order of
+2026-12-07 ("PASS-lab, ADVISORY - build them all"). Every module was
+re-measured against the built SDK with fresh seeds (family 20477xxx)
+against its lab's frozen gates before entering this build
+(`tools/recheck-340/`, all 13 rechecks PASS; the rechecks verify the
+SDK translation - statistic, thresholds, wiring - on stand-in
+populations written from the labs' published constructions; they do
+not re-run the labs' own harness populations, and each module's
+header says so). Everything new is opt-in and OFF by default;
+runtime dependencies remain zero. NOTHING in this build is described
+as blocking REA or Scrapling. This build is local only - no publish,
+no push; release needs a separate order.
+
+Carried over unchanged (already shipped in earlier releases, listed
+so the bag's state is unambiguous): C19 BLS cohort box signal,
+C22 missing-mass, C23 lifecycle cohort (cohort channel only), WALL-03
+ownership probe, R14 branch C self-calibrating lineage watch
+(ADVISORY-CONTINUE, contamination bracket [5%, 10%)).
+
+- **Haul guard - G-A1 + G-C1 composed** (`createHaulGuard`, NEW,
+  opt-in): outcome caps, not request caps. A per-identity cap on
+  distinct real records served (over the cap, lists degrade to
+  already-served / decoy and detail / export of new records is
+  denied), composed with a full-count anonymous pool (every real
+  exposure debits one shared pool; rotation stops manufacturing
+  fresh budget - the L3 predecessor counted only off-list exposures
+  and leaked 180). **Measured (frozen bench, CAMPAIGN-340 Lane A,
+  PASS-lab):** single identity 108 -> 45 real at cap 50; rotation
+  enum / shard / combined 180 / 128 / 180 -> 90 / 82 / 90 at pool
+  ceiling 90; legit 0 broken in 288 sessions per run. Cap values are
+  host-calibrated declarations, never defaults with a claim.
+- **Threshold mirror - G-B1-DIR** (`createThresholdMirror`, NEW,
+  opt-in): for volume-flagged identities, prices are served
+  deterministically mirrored across the decision threshold
+  (served = round1000(2 x threshold - true)), so every colluding
+  copy reads the SAME wrong price and the median cannot recover the
+  truth (the random-jitter predecessor measured 75% / 87.5%
+  near-margin accuracy). **Measured (bench SPA twin, Lane B,
+  PASS-lab):** near-margin decision accuracy 0/8 single and 0/8
+  colluding median-3; legit flagged 0, broken 0. **Open flank,
+  printed with the claim:** a quote endpoint that prices from truth
+  reveals the true price exactly (lab quote-oracle arm 8/8) -
+  this hardens the snapshot surface; hosts must mirror the quote
+  path too or accept the flank.
+- **Rank-persistence signal - C26** (`createRankPersistSignal`,
+  NEW, advisory): per-identity percentile-rank persistence over a
+  28-day window (meanRank / rankSD, lab-frozen taus 0.6129 / 0.2255,
+  refittable by the lab's quantile rule). Lab PASS: FP 0.17% /
+  0.17% / 1.83% (VALID / SALE / LAUNCH vs the 2% bar - LAUNCH is the
+  thinnest margin), plateau teeth 100%, the registered adaptive
+  evader (+/-30% sinusoid) flagged 100%. Lab circularity limit
+  (same generator family as C20) is printed in the module header.
+- **Fan-in-first signal - C24** (`createFanInFirstSignal`, NEW,
+  advisory-only): direct-arrival share of first touches per
+  (resource group x window), conformal-scored. The DEEP group was
+  DROPPED at lab Step 1 and the module refuses to score it; the
+  RARE group passed every Step-1 FP gate (VALID 1.07%, SALE 2.14%,
+  VIRAL 0%) with 100% teeth. A viral drive-by wave is the same
+  shape in this statistic - that is why the ceiling is advisory.
+- **Strata friction - Lane D** (`createStrataFriction`, NEW,
+  opt-in): identity-free progressive delay armed by aggregate
+  harvest volume (delay(k) = min(200k, 10000) ms). Lab ADVISORY:
+  rotating multiplier ~658x, single-identity 3.07x - below the
+  frozen 4x PASS bar, which is why this is not a PASS; legit
+  friction incidents 0.
+- **ClientHello buffer - C-JA3CB** (`createClientHelloBuffer`,
+  NEW): the capture method for JA3 / JA4 gates - hello keyed by
+  connection, deleted on close and after the first request takes
+  it, with an optional TTL for the stale no-request residual the
+  lab recorded. Lab ADVISORY (method candidate): capture 11/11,
+  keying 11/11, clean 6/6. The second request on a keep-alive
+  connection gets no hello, by construction - documented, not
+  hidden.
+- **Trace sanitizer - C-HS01** (`sanitizeTraceEntry` /
+  `sanitizeTrace`, NEW, tier4-forensic): the frozen R1-R5 redaction
+  rules for stored HAR / log evidence. Lab: leakage 0 / 96 planted
+  secrets, all five analysis sets identical raw vs sanitized.
+  Hygiene, not a signal.
+- **Replay-era signal - C-CAS01** (`createReplayEraSignal`, NEW,
+  advisory): fingerprint-hash replay across distinct sessions plus
+  a stale-era rule. Lab: catch 60/60 (population), FP 0/60, stale
+  exact - on a synthetic population with a frozen drift assumption;
+  no PASS-lab path exists for it by registration.
+- **Seed-cohort signal - C-SEED01** (`createSeedCohortSignal`,
+  NEW, advisory): collisions of the observable fingerprint triplet
+  (canvas + WebGL + audio) across distinct sessions / sources in a
+  window - a lower bound of the same-seed full-field collision.
+  Lab: cohort collision 120/120, legit FP 0/120, synthetic only.
+- **Bezier trajectory residual - C-BEZ01** (`bezierTrajectoryResidual`
+  / `createBezierTrajectoryScorer`, NEW, tier4-forensic, advisory):
+  RMS residual of the best degree-2 / 3 Bezier fit. Lab: driver
+  arm below-threshold 0.95, human-shaped arm 0.0 at the p95
+  threshold, FP 0 - SIMULATED arms only; the real-human arm was
+  NOT MEASURED (the farm corpus has no mouse-coordinate field) and
+  no claim extends to real hands.
+- **Closed-shadow decoy - C-CSR01** (`plantClosedShadowDecoy`,
+  NEW, client, advisory): a decoy control inside a closed shadow
+  root - reachable only through out-of-page channels. Lab:
+  driver-proxy sessions touched 120/120, page-only sessions 0/120.
+  Ships with its design rule: never put a DECIDING honeypot inside
+  a closed shadow root.
+- **Stealth surface audit - C-STEALTH01-R2** (`auditStealthSurface`
+  / `createSurfaceTrap`, NEW, client, advisory): three-layer
+  (descriptor / value / toString) audit of function-valued API
+  surfaces plus a probe trap. Lab gates passed on a synthetic
+  corpus; never run against a real browser population.
+- **C-AX hardening** (from the SDK's own Step-0 audits, all
+  ADVISORY): opt-in `ttlMs` windows on the three stateful
+  persistent surfaces of C-AX02 (rsp-honeytoken, rsp-canary-link,
+  rsp-injection-canary; bait-persona's window is secret rotation,
+  by design - see docs/lab-notes/AX-AUDIT-MAP.md);
+  `requireStrongSecret` on the four C-AX03 surfaces (canary-echo,
+  cursor, cursor-v2, pow-hashcash) makes minting throw on
+  degenerate secrets; C-AX01 (verify-before-resolve ordering) and
+  C-AX04 (salted-hash identifier storage) ship as host guidance in
+  the same map - they are wiring / migration decisions, not
+  patches.
+- **D197 map** (docs/lab-notes/D197-CHANNEL-MAP.md): the
+  tool-poisoning channel additions (malicious MCP tool
+  descriptions; public platform content) and the family's research
+  assets, integrated as documents - they are maps, not mechanisms,
+  and were not forced into modules.
+
+Suite: 2030 tests / 2028 pass / 0 fail / 2 skipped. Runtime
+dependencies remain zero. Release gate (antirea-range/gate.cjs)
+run against this build - see BUILD-LOG-340.md for the verbatim
+result.
+
 ## 3.3.6 - 2026-12-03
 
 The Scrapling-defense build: the two PASS-lab mechanisms of the 2026-12-03 lab round (frozen REALTEST bench twins, real Scrapling 0.5.1 attacker, pinned 3.3.3-as-wired), one banked component of a KILLed candidate, herd-detector scale presets, and a cost-evidence correction. Everything new is opt-in and OFF by default; runtime dependencies remain zero; a host that enables nothing gets byte-identical behaviour to 3.3.5 on every surface. No cost claim is made - see the correction item below: the pooled session-cost metric quoted since 3.3.3 is retired as evidence, and the frozen gate-2 FAIL label stands unchanged. Nothing in this release is described as blocking REA or Scrapling.
@@ -58,7 +240,7 @@ layout (an SPA behind a shared NAT IP lost 3/20 buyer flows on a
 single shared bucket; the split layout completed 20/20 with read
 limits unchanged), `docs/VDF-LADDER.md` records the independent
 legitimate-user cost of the ladder (13.50 s / 13.29 s of client
-compute across 3 gates, attacker cost ~1.1x — no cost claim), and
+compute across 3 gates, attacker cost ~1.1x - no cost claim), and
 `docs/PROTECTIVE_DECOYS.md` states the measured scope limit that
 decoys are not interleaved into the real record list (harvested
 decoy share 10% / median 0% in the independent cells). No

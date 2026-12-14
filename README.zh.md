@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea"><img src="https://img.shields.io/npm/v/@dannyphan190/anti-rea.svg" alt="npm version"></a>
   <a href="https://github.com/dankezo/antiRea/actions/workflows/ci.yml"><img src="https://github.com/dankezo/antiRea/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-1683%20total-informational" alt="tests: 1683 total"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-2130%20total-informational" alt="tests: 2130 total"></a>
 </p>
 
 <p align="center">
@@ -159,6 +159,19 @@ antiRea 附带一个面向 AI 智能体的官方 MCP 服务器：
 应用。
 
 ## 最新版本
+
+### v3.5.0 - Unified guard 与信号层
+
+3.5.0 发布 3.4.0 的全部模块（本地构建，从未单独发布），并新增
+unified guard（`createUnifiedGuard`，默认 `"shadow"` 模式，
+`"enforce"` 需显式 opt-in）与信号层（仅证据，`autoBlock` 为
+false）。本版本不宣称绝对阻断 REA 或 Scrapling：预算会随时间
+回填，因此这是速率上限而非终身上限（耐心的 herd 在模拟 24
+小时内可达 600/600）；Scrapling 数据面损失仍然存在；600
+会话真实主机 shadow 门槛尚未达成。本地 REALTEST：requests
+150/240、Playwright bot 150/150、stress 150/300、REA 6.8.0
+150/300，合法流量零损失、零摩擦、零阻断。2128 个测试通过、
+0 失败、2 跳过。完整说明见英文 README 与 changelog。
 
 ### v3.3.0 - 诱饵表面：副本按我们的地图构建
 

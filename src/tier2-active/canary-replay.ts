@@ -67,6 +67,47 @@
  * canary-echo precedent) and a capacity cap with oldest-first
  * eviction (default 10,000 tokens); the haystack is body + header
  * values + query joined with "\n" (serialisation was pin-internal).
+ *
+ * TOK-01 DELTA (classification and alert hygiene, no new detection):
+ * - TTL: the default stays 24 h for compatibility with existing
+ *   hosts. The TOK-01 lab ran a 30 d token lifetime; a host that
+ *   wants the lab lifetime passes `ttlMs: 30 * 24 * 60 * 60 * 1000`
+ *   explicitly. Nothing silently changes lifetime under a host.
+ * - RETIRED: an expired entry is not forgotten at expiry. It moves
+ *   to a retired set kept for `retiredRetentionMs` past expiry
+ *   (default 30 d, capacity-capped like the live set). A retired
+ *   match is reported with `retired: true` and counts as neither
+ *   replay nor cross: before this delta an expired token produced
+ *   no match and no flag, and that classification is preserved;
+ *   only the visibility is new. After the retention window the
+ *   entry is dropped and matches nothing. Capacity eviction from
+ *   the live set is unchanged: an evicted token is dropped, not
+ *   retired (only expiry retires).
+ * - ECHO: `echoSources` names presenter ids the host already knows
+ *   echo content back (its own previewer, indexer, or similar). A
+ *   match presented by one is labelled `echoSource: true`. A live
+ *   cross-identity echo match still sets `cross`, but it is never
+ *   upgraded to strong evidence: `strongCross` is exactly
+ *   `cross && !echo`, so an echo presenter can never produce it.
+ * - ALERT FLOOD CAP: `alerts` counts this scan's matches that pass
+ *   a flood cap of `floodCapPerWindow` (default 5) per decoy token
+ *   plus presenter per rolling 10 min window. Matches past the cap
+ *   are still returned in full; only the alert count is capped, so
+ *   a presenter replaying one token in a loop cannot drown the
+ *   host's alert channel, and the evidence is never hidden.
+ * - NO AUTO-BLOCK: `autoBlock` is always `false`. This module
+ *   classifies evidence; any response is the host's decision.
+ * - HASH-ONLY LIMIT (honest): the lab store kept token hashes
+ *   only. This registry cannot: substring and encoded-needle
+ *   scanning needs the token-derived patterns in memory, so each
+ *   entry retains the token plus its derived needles (raw, folded,
+ *   base64, base64url, hex forms) for its live and retired life.
+ *   A memory disclosure of the registry therefore exposes live and
+ *   retired tokens, which a hash-only store would not. The delta
+ *   adds no new exposure: none of the new fields (`echoSource`,
+ *   `retired`, `strongCross`, `alerts`, `autoBlock`) carries the
+ *   token or any needle, and the pre-existing `match.token` field
+ *   is unchanged for compatibility.
  */
 
 type NodeCryptoLike = {
@@ -89,10 +130,17 @@ function getNodeCrypto(): NodeCryptoLike {
 
 const TOKEN_PREFIX = "tok1-";
 const TOKEN_HEX_CHARS = 16;
-/** Default issued-token TTL: 24 h, the canary-echo precedent. Build choice, not frozen. */
+/** Default issued-token TTL: 24 h, the canary-echo precedent. Build choice, not frozen.
+ * The TOK-01 lab lifetime was 30 d; pass `ttlMs: 30 * 24 * 60 * 60 * 1000` for it. */
 export const CANARY_REPLAY_DEFAULT_TTL_MS = 86_400_000;
 /** Default issued-set capacity (oldest-first eviction). Build choice, not frozen. */
 export const CANARY_REPLAY_DEFAULT_MAX_ISSUED = 10_000;
+/** Default retired retention past expiry: 30 d. Build choice, not frozen. */
+export const CANARY_REPLAY_DEFAULT_RETIRED_RETENTION_MS = 30 * 86_400_000;
+/** Default alert flood cap per decoy token plus presenter per window. */
+export const CANARY_REPLAY_DEFAULT_FLOOD_CAP = 5;
+/** Alert flood window: a rolling 10 min. */
+export const CANARY_REPLAY_FLOOD_WINDOW_MS = 600_000;
 
 function randomHexMixedCase(bytes: number): string {
   const crypto = getNodeCrypto();
@@ -133,13 +181,27 @@ export interface CanaryReplayMatch {
   sameIdentity: boolean;
   /** Which sub-detector caught it: "raw" | "raw-folded" | "base64" | "base64url" | "hex". */
   via: "raw" | "raw-folded" | "base64" | "base64url" | "hex";
+  /** True when the presenter is a host-declared echo source (`echoSources`). */
+  echoSource: boolean;
+  /** True when the token had already expired and matched from the retired set. */
+  retired: boolean;
 }
 
 export interface CanaryReplayScanResult {
-  /** At least one same-identity match (the TOK-01 REPLAY flag). */
+  /** At least one live same-identity match (the TOK-01 REPLAY flag). Retired never counts. */
   replay: boolean;
-  /** At least one cross-identity match (recorded separately, never replay). */
+  /** At least one live cross-identity match (recorded separately, never replay). Retired never counts. */
   cross: boolean;
+  /** Strong cross-identity evidence: exactly `cross && !echo`. An echo presenter never sets it. */
+  strongCross: boolean;
+  /**
+   * Matches in this scan that pass the alert flood cap (default 5
+   * per decoy token plus presenter per rolling 10 min). Matches
+   * past the cap are still returned in `matches` in full.
+   */
+  alerts: number;
+  /** Always false: detection and classification only, the host decides any response. */
+  autoBlock: false;
   matches: CanaryReplayMatch[];
 }
 
@@ -150,25 +212,47 @@ export interface CanaryReplayRequest {
 }
 
 export interface CreateCanaryReplayRegistryOptions {
-  /** Issued-token TTL in ms. Defaults to 24 h. */
+  /**
+   * Issued-token TTL in ms. Defaults to 24 h for compatibility.
+   * The TOK-01 lab lifetime was 30 d: pass `30 * 24 * 60 * 60 * 1000`.
+   */
   ttlMs?: number;
   /** Maximum live issued tokens; oldest are evicted first. Defaults to 10,000. */
   maxIssuedTokens?: number;
   /** Clock override (ms epoch), for hosts/tests. Defaults to Date.now. */
   now?: () => number;
+  /**
+   * Presenter ids the host knows echo content back (its own
+   * previewer, indexer, or similar). Their matches are labelled
+   * `echoSource: true` and never produce `strongCross`.
+   */
+  echoSources?: string[];
+  /**
+   * Alert flood cap per decoy token plus presenter per rolling
+   * 10 min window. Defaults to 5; 0 suppresses every alert count
+   * while matches are still returned in full.
+   */
+  floodCapPerWindow?: number;
+  /**
+   * How long an expired entry stays in the retired set, in ms past
+   * expiry, matching as `retired: true`. Defaults to 30 d; 0
+   * disables retired matching.
+   */
+  retiredRetentionMs?: number;
 }
 
 export interface CanaryReplayRegistry {
   /** Mint a fresh token for `owner` and record it in the issued set. */
   issue(owner: string): CanaryReplayToken;
-  /** Forget one token, or every token owned by `owner`. Returns how many were removed. */
+  /** Forget one token, or every token owned by `owner`, live or retired. Returns how many were removed. */
   revoke(tokenOrOwner: string): number;
-  /** Number of live (unexpired) issued tokens. */
+  /** Number of live (unexpired) issued tokens. Retired entries are not counted. */
   size(): number;
   /**
-   * Scan one inbound request for issued tokens. `presenter` is the
-   * host's identity string for the presenting client; a match is a
-   * replay iff it equals the token's owner.
+   * Scan one inbound request for issued and retired tokens.
+   * `presenter` is the host's identity string for the presenting
+   * client; a live match is a replay iff it equals the token's
+   * owner. Retired and echo matches are labelled, never upgraded.
    */
   scan(request: CanaryReplayRequest, presenter: string): CanaryReplayScanResult;
 }
@@ -181,6 +265,8 @@ interface IssuedEntry {
   needlesB64: string[];
   needlesB64Url: string[];
   hexForm: string;
+  /** Alert timestamps inside the flood window, keyed by presenter id. */
+  alertLog: Map<string, number[]>;
 }
 
 const B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -233,17 +319,68 @@ export function createCanaryReplayRegistry(
   const ttlMs = Math.max(1, Math.floor(options.ttlMs ?? CANARY_REPLAY_DEFAULT_TTL_MS));
   const maxIssued = Math.max(1, Math.floor(options.maxIssuedTokens ?? CANARY_REPLAY_DEFAULT_MAX_ISSUED));
   const now = options.now ?? Date.now;
+  const echoSources = new Set<string>(
+    (options.echoSources ?? []).filter(s => typeof s === "string" && s.length > 0),
+  );
+  const floodCap = Math.max(
+    0,
+    Math.floor(options.floodCapPerWindow ?? CANARY_REPLAY_DEFAULT_FLOOD_CAP),
+  );
+  const retiredRetentionMs = Math.max(
+    0,
+    Math.floor(options.retiredRetentionMs ?? CANARY_REPLAY_DEFAULT_RETIRED_RETENTION_MS),
+  );
   const issued = new Map<string, IssuedEntry>();
+  const retired = new Map<string, IssuedEntry>();
+
+  const pruneRetired = (at: number): void => {
+    for (const [token, entry] of retired) {
+      if (at - entry.issuedAt >= ttlMs + retiredRetentionMs) retired.delete(token);
+    }
+    while (retired.size > maxIssued) {
+      const oldest = retired.keys().next();
+      if (oldest.done) break;
+      retired.delete(oldest.value);
+    }
+  };
 
   const prune = (at: number): void => {
     for (const [token, entry] of issued) {
-      if (at - entry.issuedAt >= ttlMs) issued.delete(token);
+      if (at - entry.issuedAt >= ttlMs) {
+        issued.delete(token);
+        // Expiry retires the entry (retention runs from expiry, not
+        // from when a later call happens to notice it). Retention 0
+        // or an already-elapsed retention window drops it outright.
+        if (retiredRetentionMs > 0 && at - entry.issuedAt < ttlMs + retiredRetentionMs) {
+          retired.set(token, entry);
+        }
+      }
     }
+    // Capacity eviction is not expiry: evicted tokens are dropped,
+    // exactly as before this delta.
     while (issued.size > maxIssued) {
       const oldest = issued.keys().next();
       if (oldest.done) break;
       issued.delete(oldest.value);
     }
+    pruneRetired(at);
+  };
+
+  /** True when this match may count as an alert under the flood cap. */
+  const claimAlert = (entry: IssuedEntry, presenter: string, at: number): boolean => {
+    // Drop out-of-window timestamps for every presenter of this
+    // decoy, so the log cannot grow past one window of matches.
+    for (const [who, stamps] of entry.alertLog) {
+      const kept = stamps.filter(ts => at - ts < CANARY_REPLAY_FLOOD_WINDOW_MS);
+      if (kept.length === 0) entry.alertLog.delete(who);
+      else if (kept.length !== stamps.length) entry.alertLog.set(who, kept);
+    }
+    if (floodCap === 0) return false;
+    const stamps = entry.alertLog.get(presenter) ?? [];
+    if (stamps.length >= floodCap) return false;
+    stamps.push(at);
+    entry.alertLog.set(presenter, stamps);
+    return true;
   };
 
   return {
@@ -256,7 +393,7 @@ export function createCanaryReplayRegistry(
       let token = "";
       do {
         token = TOKEN_PREFIX + randomHexMixedCase(TOKEN_HEX_CHARS / 2);
-      } while (issued.has(token));
+      } while (issued.has(token) || retired.has(token));
       const entry: IssuedEntry = {
         token,
         folded: token.toLowerCase(),
@@ -265,6 +402,7 @@ export function createCanaryReplayRegistry(
         needlesB64: buildNeedles(token, false),
         needlesB64Url: buildNeedles(token, true),
         hexForm: toHexForm(token),
+        alertLog: new Map<string, number[]>(),
       };
       issued.set(token, entry);
       prune(at);
@@ -272,11 +410,18 @@ export function createCanaryReplayRegistry(
     },
 
     revoke(tokenOrOwner) {
-      if (issued.delete(tokenOrOwner)) return 1;
+      // Revoking forgets the token entirely, live or retired.
+      if (issued.delete(tokenOrOwner) || retired.delete(tokenOrOwner)) return 1;
       let removed = 0;
       for (const [token, entry] of issued) {
         if (entry.owner === tokenOrOwner) {
           issued.delete(token);
+          removed++;
+        }
+      }
+      for (const [token, entry] of retired) {
+        if (entry.owner === tokenOrOwner) {
+          retired.delete(token);
           removed++;
         }
       }
@@ -289,7 +434,8 @@ export function createCanaryReplayRegistry(
     },
 
     scan(request, presenter) {
-      prune(now());
+      const at = now();
+      prune(at);
       const parts: string[] = [];
       if (typeof request.body === "string" && request.body.length > 0) parts.push(request.body);
       if (request.headers) {
@@ -301,26 +447,40 @@ export function createCanaryReplayRegistry(
       if (typeof request.query === "string" && request.query.length > 0) parts.push(request.query);
       const haystack = parts.join("\n");
       const foldedHaystack = haystack.toLowerCase();
+      const echoSource = echoSources.has(presenter);
       const matches: CanaryReplayMatch[] = [];
-      for (const entry of issued.values()) {
-        let via: CanaryReplayMatch["via"] | undefined;
-        if (haystack.includes(entry.token)) via = "raw";
-        else if (foldedHaystack.includes(entry.folded)) via = "raw-folded";
-        else if (entry.needlesB64.some(n => haystack.includes(n))) via = "base64";
-        else if (entry.needlesB64Url.some(n => haystack.includes(n))) via = "base64url";
-        else if (foldedHaystack.includes(entry.hexForm)) via = "hex";
-        if (via) {
-          matches.push({
-            token: entry.token,
-            owner: entry.owner,
-            sameIdentity: entry.owner === presenter,
-            via,
-          });
+      let alerts = 0;
+      const collect = (entries: Iterable<IssuedEntry>, isRetired: boolean): void => {
+        for (const entry of entries) {
+          let via: CanaryReplayMatch["via"] | undefined;
+          if (haystack.includes(entry.token)) via = "raw";
+          else if (foldedHaystack.includes(entry.folded)) via = "raw-folded";
+          else if (entry.needlesB64.some(n => haystack.includes(n))) via = "base64";
+          else if (entry.needlesB64Url.some(n => haystack.includes(n))) via = "base64url";
+          else if (foldedHaystack.includes(entry.hexForm)) via = "hex";
+          if (via) {
+            matches.push({
+              token: entry.token,
+              owner: entry.owner,
+              sameIdentity: entry.owner === presenter,
+              via,
+              echoSource,
+              retired: isRetired,
+            });
+            if (claimAlert(entry, presenter, at)) alerts++;
+          }
         }
-      }
+      };
+      collect(issued.values(), false);
+      collect(retired.values(), true);
+      const replay = matches.some(m => m.sameIdentity && !m.retired);
+      const cross = matches.some(m => !m.sameIdentity && !m.retired);
       return {
-        replay: matches.some(m => m.sameIdentity),
-        cross: matches.some(m => !m.sameIdentity),
+        replay,
+        cross,
+        strongCross: cross && !echoSource,
+        alerts,
+        autoBlock: false,
         matches,
       };
     },

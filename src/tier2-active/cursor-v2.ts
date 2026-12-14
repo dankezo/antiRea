@@ -38,6 +38,8 @@
  * splitting. Pinned by tests/abs08-ipv6-token.test.cjs.
  */
 
+import { assertUsableSecret } from "../internal/secret-hygiene";
+
 export type CursorV2Secret = string | Uint8Array;
 
 /**
@@ -71,6 +73,13 @@ export interface MintCursorV2Options {
    * is clean or self-resolved.
    */
   poisoned?: boolean;
+  /**
+   * C-AX03 hardening (3.4.0): when true, minting throws on a
+   * degenerate secret (placeholder values like "change-me", or
+   * under 8 characters). The empty-secret case already throws
+   * unconditionally. Recommended for every new deployment.
+   */
+  requireStrongSecret?: boolean;
 }
 
 export interface VerifyCursorV2Options {
@@ -210,6 +219,7 @@ function assertCursorV2SecretConfigured(secret: CursorV2Secret, field: string): 
  */
 export function mintCursorV2(secret: CursorV2Secret, options: MintCursorV2Options): string {
   assertCursorV2SecretConfigured(secret, "mintCursorV2: secret");
+  if (options.requireStrongSecret) assertUsableSecret(secret, "mintCursorV2");
   const now = options.now ?? Date.now();
   const ttlMs = Math.max(1_000, Math.floor(options.ttlMs ?? DEFAULT_CURSOR_V2_TTL_MS) || DEFAULT_CURSOR_V2_TTL_MS);
   const payload: CursorV2Payload = {

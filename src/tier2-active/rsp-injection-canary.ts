@@ -16,7 +16,7 @@
  *
  * Honeypot-surface only, advisory, low tier.
  */
-export interface RspInjectionPost { id: number; ip: string; token: string }
+export interface RspInjectionPost { id: number; ip: string; token: string; postedAt?: number }
 
 export interface RspInjectionCanary {
   post(ip: string, token: string): RspInjectionPost;
@@ -25,8 +25,22 @@ export interface RspInjectionCanary {
   capacity: number;
 }
 
-export function createRspInjectionCanary(options?: { capacity?: number; secret?: string | Uint8Array }): RspInjectionCanary {
+export function createRspInjectionCanary(options?: {
+  capacity?: number;
+  secret?: string | Uint8Array;
+  /**
+   * C-AX02 window (3.4.0, opt-in): when set, a post stops being
+   * viewable this many ms after it was posted - a harvested token
+   * ages out instead of staying valid until capacity eviction (the
+   * audit's `persistent` class). Off by default. `now` is an
+   * injectable clock for tests.
+   */
+  ttlMs?: number;
+  now?: () => number;
+}): RspInjectionCanary {
   const capacity = Math.max(1, Math.floor(options?.capacity ?? 512) || 512);
+  const ttlMs = options?.ttlMs;
+  const now = options?.now ?? (() => Date.now());
   const store = new Map<number, RspInjectionPost>();
   let nextId = 1007; // monotonic counter; deliberately NOT derived from store size
   return {
@@ -34,7 +48,7 @@ export function createRspInjectionCanary(options?: { capacity?: number; secret?:
     post(ip, token) {
       const id = nextId;
       nextId += 3;
-      const post: RspInjectionPost = { id, ip, token };
+      const post: RspInjectionPost = { id, ip, token, postedAt: now() };
       store.set(id, post);
       while (store.size > capacity) {
         const oldest = store.keys().next().value as number;
@@ -45,6 +59,7 @@ export function createRspInjectionCanary(options?: { capacity?: number; secret?:
     view(id, ip) {
       const post = store.get(id);
       if (!post || post.ip !== ip) return { status: 404 };
+      if (ttlMs !== undefined && post.postedAt !== undefined && now() - post.postedAt > ttlMs) return { status: 404 };
       return { status: 200, post };
     },
     size: () => store.size,

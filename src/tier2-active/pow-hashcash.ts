@@ -40,6 +40,8 @@
  * gets challenged.
  */
 
+import { assertUsableSecret } from "../internal/secret-hygiene";
+
 /* Minimal structural view of node:crypto (mirroring step-up-proof). */
 interface NodeHashLike {
   update(data: unknown, encoding?: string): NodeHashLike;
@@ -87,6 +89,13 @@ export interface PowHashcashOptions {
   consumeNonce?: (key: string) => boolean;
   /** Cap for the default in-memory consumed-key store. Default 100_000. */
   maxConsumedKeys?: number;
+  /**
+   * C-AX03 hardening (3.4.0): when true, the factory throws on a
+   * degenerate secret (placeholder values like "change-me", or
+   * under 8 characters). The empty-secret case already throws
+   * unconditionally. Recommended for every new deployment.
+   */
+  requireStrongSecret?: boolean;
 }
 
 export type PowDispatchOutcome =
@@ -141,6 +150,7 @@ export function createPowHashcash(options: PowHashcashOptions): {
   if (typeof options?.secret !== "string" || options.secret.length === 0) {
     throw new TypeError("pow hashcash: a non-empty host secret is required");
   }
+  if (options.requireStrongSecret) assertUsableSecret(options.secret, "createPowHashcash");
   const secret = options.secret;
   const ttlSec = options.ttlSec ?? POW_DEFAULT_TTL_SEC;
   const difficulty = options.difficulty ?? POW_DEFAULT_DIFFICULTY;
