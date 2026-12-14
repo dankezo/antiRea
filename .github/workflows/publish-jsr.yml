@@ -30,4 +30,6 @@ jobs:
           cp README.md jsr/README.md
       - name: Publish to JSR with provenance
         working-directory: jsr
-        run: npx -y jsr publish
+        run: |
+          echo 'min-release-age=0' > .npmrc
+          npx -y jsr publish
