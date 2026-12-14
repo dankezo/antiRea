@@ -1,0 +1,33 @@
+name: Publish to JSR (provenance)
+# Publishes the jsr/ shim to JSR from CI so the version carries
+# provenance (public transparency log entry, JSR score item).
+# One-time setup: link this repository in the JSR package settings
+# (@dannyphan190/anti-rea > Settings > GitHub repository:
+# dankezo/antiRea). Without the link, OIDC publish is rejected.
+# Publish npm first: the shim pins npm:@dannyphan190/anti-rea@<version>.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish-jsr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Install build dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build and generate typed JSR shim
+        run: |
+          npm run build
+          node scripts/gen-jsr-shim.cjs
+          cp README.md jsr/README.md
+      - name: Publish to JSR with provenance
+        working-directory: jsr
+        run: npx -y jsr publish
