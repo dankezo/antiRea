@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.5.1 - 2026-12-15
+
+Docs-only patch. No behavior or API change.
+
+- **JSR symbol documentation:** the generated JSR shim now
+  carries a JSDoc block on every exported symbol (real source
+  JSDoc where present, synthesized from the declaration
+  otherwise), fixing the JSR score item "Has docs for most
+  symbols" (0% documented in 3.5.0). The shim pins
+  `npm:@dannyphan190/anti-rea@3.5.1`.
+
 ## 3.5.0 - 2026-12-14
 
 The unified-guard release. 3.5.0 includes the full 3.4.0

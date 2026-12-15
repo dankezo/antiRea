@@ -5,7 +5,7 @@ abstract: "Server-side TypeScript toolkit that meters dataset access per identit
 authors:
   - name: "Danny Phan"
     alias: "dankezo"
-version: "3.5.0"
+version: "3.5.1"
 date-released: "2026-12-03"
 license: MIT
 url: "https://antirea.dannyphan.me"
