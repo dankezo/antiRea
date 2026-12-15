@@ -20,7 +20,7 @@
  * @module
  */
 
-import * as api from "npm:@dannyphan190/anti-rea@3.5.1";
+import * as api from "npm:@dannyphan190/anti-rea@3.5.2";
 
 /**
  * The lab's 800 ms line, exported as a DESCRIPTIVE REFERENCE ONLY.

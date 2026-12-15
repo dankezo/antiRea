@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.5.2 - 2026-12-15
+
+Docs-only patch. No behavior or API change.
+
+- **JSR symbol documentation, second attempt:** 3.5.1 shipped
+  the documented shim to GitHub but not the updated generator,
+  so the JSR publish workflow regenerated the shim with the old
+  generator and overwrote every per-symbol JSDoc block before
+  publishing (JSR still showed 0% documented). This release
+  ships the generator itself, makes it fail hard if any export
+  lacks a JSDoc block, and adds a workflow gate that counts
+  JSDoc blocks against exports before publishing. The shim
+  pins `npm:@dannyphan190/anti-rea@3.5.2`.
+
 ## 3.5.1 - 2026-12-15
 
 Docs-only patch. No behavior or API change.
