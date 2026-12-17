@@ -306,7 +306,7 @@ python benchmark/run_all.py --browsers chromium,firefox,webkit --iterations 5
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) 和
 [SECURITY.md](.github/SECURITY.md)。
 
-**项目资助：** [支持维护者](https://www.paypal.com/paypalme/dannyphan190)
+**项目资助：** [支持维护者](https://ko-fi.com/dankezo)
 （可选；使用本项目从不以此为必要条件）。
 
 <p>

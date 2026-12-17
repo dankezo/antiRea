@@ -63,8 +63,8 @@
   "author": "Danny Phan <dannyphan190@gmail.com>",
   "license": "MIT",
   "funding": {
-    "type": "paypal",
-    "url": "https://www.paypal.com/paypalme/dannyphan190"
+    "type": "ko-fi",
+    "url": "https://ko-fi.com/dankezo"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

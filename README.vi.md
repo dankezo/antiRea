@@ -333,7 +333,7 @@ Email **dannyphan190@gmail.com**.
 [SECURITY.md](.github/SECURITY.md) trước khi mở pull request
 hoặc báo cáo lỗ hổng.
 
-**Tài trợ dự án:** [Ủng hộ người duy trì](https://www.paypal.com/paypalme/dannyphan190)
+**Tài trợ dự án:** [Ủng hộ người duy trì](https://ko-fi.com/dankezo)
 (tùy chọn; không bao giờ cần thiết để sử dụng).
 
 <p>
