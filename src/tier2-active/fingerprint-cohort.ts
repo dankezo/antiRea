@@ -101,6 +101,13 @@ export interface FingerprintCohort {
   flag(identityId: string): FingerprintCohortFlag;
   /** Identity ids sharing this identity's fingerprint (empty if unknown). */
   members(identityId: string): string[];
+  /**
+   * Forget one identity entirely (3.6.0): removes it from its cluster
+   * and from tripped counts. For hosts bounding state; forgetting a
+   * tripped identity lowers its cluster's tripped count, so this is a
+   * deliberate host decision, never automatic inside this module.
+   */
+  forget(identityId: string): void;
   stats(): FingerprintCohortStats;
 }
 
@@ -115,6 +122,16 @@ interface CohortIdentityRecord {
   /** Explicit host-supplied trust days, when ever provided. */
   trustDaysOfIdentity: number | undefined;
   firstSeenAt: number;
+  /** First-observation sequence; restores shipped members() order (3.6.0). */
+  seq: number;
+}
+
+interface FingerprintBucket {
+  members: Set<string>;
+  /** Tripped, non-exempt count whose exemption is explicit-trust based. */
+  trippedExplicit: number;
+  /** Sorted firstSeenAt of tripped records whose exemption is age-derived. */
+  trippedAge: number[];
 }
 
 function requirePositiveInt(name: string, value: number): number {
@@ -149,6 +166,55 @@ export function createFingerprintCohort(
   }
 
   const identities = new Map<string, CohortIdentityRecord>();
+  /*
+   * Fingerprint -> member-set index (3.6.0): flag()/members() touch
+   * only the identity's own cluster, not every identity ever observed
+   * (the pre-3.6.0 flag() was O(all identities) per admission, O(N^2)
+   * at population scale). Tripped counts are maintained incrementally
+   * split by exemption source, so flag() is O(log n) in cluster size.
+   */
+  const byFingerprint = new Map<string, FingerprintBucket>();
+  let seq = 0;
+  const bucketOf = (fp: string): FingerprintBucket => {
+    let b = byFingerprint.get(fp);
+    if (!b) {
+      b = { members: new Set<string>(), trippedExplicit: 0, trippedAge: [] };
+      byFingerprint.set(fp, b);
+    }
+    return b;
+  };
+  const contribution = (record: CohortIdentityRecord): "explicit" | "age" | null => {
+    if (!record.tripped) return null;
+    if (record.trustDaysOfIdentity !== undefined) {
+      return record.trustDaysOfIdentity >= trustDays ? null : "explicit";
+    }
+    return "age";
+  };
+  const addContribution = (fp: string, record: CohortIdentityRecord): void => {
+    const c = contribution(record);
+    if (c === "explicit") bucketOf(fp).trippedExplicit++;
+    else if (c === "age") {
+      const arr = bucketOf(fp).trippedAge;
+      let lo = 0;
+      let hi = arr.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if ((arr[mid] as number) < record.firstSeenAt) lo = mid + 1;
+        else hi = mid;
+      }
+      arr.splice(lo, 0, record.firstSeenAt);
+    }
+  };
+  const removeContribution = (fp: string, record: CohortIdentityRecord): void => {
+    const c = contribution(record);
+    const b = byFingerprint.get(fp);
+    if (!b || c === null) return;
+    if (c === "explicit") b.trippedExplicit--;
+    else {
+      const i = b.trippedAge.indexOf(record.firstSeenAt);
+      if (i >= 0) b.trippedAge.splice(i, 1);
+    }
+  };
 
   function isExempt(record: CohortIdentityRecord): boolean {
     if (record.trustDaysOfIdentity !== undefined) {
@@ -169,12 +235,21 @@ export function createFingerprintCohort(
         consequence: "none",
       };
     }
-    let clusterSize = 0;
-    let trippedCount = 0;
-    for (const other of identities.values()) {
-      if (other.fingerprint !== record.fingerprint) continue;
-      clusterSize += 1;
-      if (other.tripped && !isExempt(other)) trippedCount += 1;
+    const bucket = byFingerprint.get(record.fingerprint);
+    const clusterSize = bucket ? bucket.members.size : 0;
+    let trippedCount = bucket ? bucket.trippedExplicit : 0;
+    if (bucket && bucket.trippedAge.length) {
+      // Age-exempt once now - firstSeenAt >= trustDays; count the rest.
+      const cutoff = now() - trustDays * DAY_MS;
+      const arr = bucket.trippedAge;
+      let lo = 0;
+      let hi = arr.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if ((arr[mid] as number) <= cutoff) lo = mid + 1;
+        else hi = mid;
+      }
+      trippedCount += arr.length - lo;
     }
     const exempt = isExempt(record);
     return {
@@ -220,18 +295,31 @@ export function createFingerprintCohort(
       }
       const existing = identities.get(identityId);
       if (existing) {
+        // Withdraw the old contribution, mutate, re-add under the
+        // (possibly new) fingerprint: counts stay exact across
+        // fingerprint changes, trip flips and trust updates.
+        removeContribution(existing.fingerprint, existing);
+        if (existing.fingerprint !== measuredFingerprint) {
+          byFingerprint.get(existing.fingerprint)?.members.delete(identityId);
+          bucketOf(measuredFingerprint).members.add(identityId);
+        }
         existing.fingerprint = measuredFingerprint;
         existing.tripped = existing.tripped || tripped === true;
         if (trustDaysOfIdentity !== undefined) {
           existing.trustDaysOfIdentity = trustDaysOfIdentity;
         }
+        addContribution(measuredFingerprint, existing);
       } else {
-        identities.set(identityId, {
+        const record: CohortIdentityRecord = {
           fingerprint: measuredFingerprint,
           tripped: tripped === true,
           trustDaysOfIdentity,
           firstSeenAt: now(),
-        });
+          seq: seq++,
+        };
+        identities.set(identityId, record);
+        bucketOf(measuredFingerprint).members.add(identityId);
+        addContribution(measuredFingerprint, record);
       }
       return flag(identityId);
     },
@@ -239,11 +327,21 @@ export function createFingerprintCohort(
     members(identityId: string): string[] {
       const record = identities.get(identityId);
       if (!record) return [];
-      const out: string[] = [];
-      for (const [id, other] of identities) {
-        if (other.fingerprint === record.fingerprint) out.push(id);
+      // Cluster-only scan, restored to first-observation order.
+      return [...(byFingerprint.get(record.fingerprint)?.members ?? [])].sort(
+        (a, b) => (identities.get(a)?.seq ?? 0) - (identities.get(b)?.seq ?? 0),
+      );
+    },
+    forget(identityId: string): void {
+      const record = identities.get(identityId);
+      if (!record) return;
+      removeContribution(record.fingerprint, record);
+      const bucket = byFingerprint.get(record.fingerprint);
+      if (bucket) {
+        bucket.members.delete(identityId);
+        if (bucket.members.size === 0) byFingerprint.delete(record.fingerprint);
       }
-      return out;
+      identities.delete(identityId);
     },
     stats(): FingerprintCohortStats {
       const fingerprints = new Set<string>();

@@ -67,6 +67,22 @@ export interface UnifiedGuardOptions extends U3GuardOptions {
    * set false to disable. Cohort alone never caps: partition,
    * member evidence and NAT-population checks still apply. */
   cohortAccelerator?: boolean;
+  /**
+   * Bound tracked-identity state (3.6.0). Default 0 = unbounded,
+   * exactly the pre-3.6.0 behavior: served/verify state is retained
+   * for every identity ever seen (~2.75 KB/session retained heap
+   * measured at 100k sessions), so a 1M-identity single instance
+   * needs an estimated ~2.8 GB and is NOT claimed. Set a positive
+   * cap to LRU-evict the least-recently-active identities' unified
+   * state (served sets, fingerprint/cohort record, herd membership,
+   * accounting, sessions) once the cap is exceeded. TRADEOFF, stated
+   * plainly: an evicted identity that returns starts fresh - its
+   * verify allowance and already-served exemption reset. That is
+   * why this is opt-in and off by default; size the cap so eviction
+   * only reaches identities inactive past the refill horizon, or
+   * shard by identity at the host instead.
+   */
+  maxTrackedIdentities?: number;
 }
 
 interface SessionMeta {
@@ -115,11 +131,49 @@ export function createUnifiedGuard(options: UnifiedGuardOptions = {}) {
   const identityServed = new Map<string, Set<string>>();
   const ipIdentities = new Map<string, Set<string>>();
   const identityFirstServedAt = new Map<string, number>();
+  const maxTracked = Math.max(0, Math.floor(options.maxTrackedIdentities ?? 0) || 0);
+  /** LRU order of tracked identities when maxTracked > 0 (insertion = activity). */
+  const trackedOrder = new Map<string, true>();
+  /** Bounded-mode aux indexes so eviction is O(identity), not O(all state). */
+  const sessionKeysByUid = new Map<string, Set<string>>();
+  const ipsByUid = new Map<string, Set<string>>();
+  function touchIdentity(uid: string): void {
+    if (maxTracked <= 0) return;
+    trackedOrder.delete(uid);
+    trackedOrder.set(uid, true);
+    while (trackedOrder.size > maxTracked) {
+      const oldest = trackedOrder.keys().next().value as string;
+      trackedOrder.delete(oldest);
+      if (oldest === uid) break;
+      identityServed.delete(oldest);
+      identityFirstServedAt.delete(oldest);
+      fpByUid.delete(oldest);
+      trustedIds.delete(oldest);
+      for (const k of sessionKeysByUid.get(oldest) ?? []) sessions.delete(k);
+      sessionKeysByUid.delete(oldest);
+      for (const ip of ipsByUid.get(oldest) ?? []) {
+        const set = ipIdentities.get(ip);
+        if (set && set.delete(oldest) && set.size === 0) ipIdentities.delete(ip);
+      }
+      ipsByUid.delete(oldest);
+      herd.reset(oldest);
+      cohort.forget(oldest);
+      accounting.reset(oldest);
+    }
+  }
 
   const key = (uid: string, sid: string) => uid + "\n" + sid;
   function meta(uid: string, sid: string): SessionMeta {
     let m = sessions.get(key(uid, sid));
-    if (!m) { m = { verifyPass: false, firstRecordAt: null, firstBatch: 0, recordsRequested: 0, ip: "" }; sessions.set(key(uid, sid), m); }
+    if (!m) {
+      m = { verifyPass: false, firstRecordAt: null, firstBatch: 0, recordsRequested: 0, ip: "" };
+      sessions.set(key(uid, sid), m);
+      if (maxTracked > 0) {
+        let set = sessionKeysByUid.get(uid);
+        if (!set) { set = new Set(); sessionKeysByUid.set(uid, set); }
+        set.add(key(uid, sid));
+      }
+    }
     return m;
   }
   function noteRequest(m: SessionMeta, count: number): void {
@@ -148,8 +202,10 @@ export function createUnifiedGuard(options: UnifiedGuardOptions = {}) {
   }
   function herdGroupOf(uid: string): GroupInfo | null {
     let best: GroupInfo | null = null;
-    for (const g of herd.groups()) {
-      if (!g.members.includes(uid)) continue;
+    // 3.6.0: indexed groupsOf(uid) instead of materializing every herd
+    // group per admission; cohort flag computed once per call.
+    const cohortFlag = cohortOn ? cohort.flag(uid) : null;
+    for (const g of herd.groupsOf(uid)) {
       const tiling = g.features?.tiling ?? 0;
       const info: GroupInfo = {
         groupKey: g.mechanism + ":" + g.groupId, flagged: g.flagged,
@@ -162,7 +218,7 @@ export function createUnifiedGuard(options: UnifiedGuardOptions = {}) {
         // 0% legit wins that tie. The detector flag alone also
         // arrives too late for a slow herd (flag at 310/600 served).
         partition: tiling >= 0.5 && g.members.length >= 3 && (g.members.length >= 5 || g.combinedCoverage >= 300) &&
-          (g.combinedCoverage >= 150 || (cohortOn && g.combinedCoverage >= 60 && cohort.flag(uid).cohort)),
+          (g.combinedCoverage >= 150 || (cohortOn && g.combinedCoverage >= 60 && cohortFlag?.cohort === true)),
       };
       if (!best || (info.partition && !best.partition) || (info.partition === best.partition && info.tiling > best.tiling)) best = info;
     }
@@ -171,7 +227,7 @@ export function createUnifiedGuard(options: UnifiedGuardOptions = {}) {
     // fingerprint cohort supplies its own member list; tiling is
     // computed from served sets directly. Tripped-cluster evidence
     // is what distinguishes this from disjoint NAT readers.
-    if (cohortOn && cohort.flag(uid).cohort) {
+    if (cohortOn && cohortFlag?.cohort === true) {
       const members = cohort.members(uid);
       let sum = 0; const union = new Set<string>();
       for (const member of members) {
@@ -233,10 +289,12 @@ export function createUnifiedGuard(options: UnifiedGuardOptions = {}) {
   return {
     mode,
     setTrustDays(uid: string, days: number): void {
+      touchIdentity(uid);
       u3.setTrustDays(uid, days);
       if (days >= (options.trustDays ?? 7)) trustedIds.add(uid);
     },
     observeFingerprint(uid: string, fp: string, tripped = false) {
+      touchIdentity(uid);
       fpByUid.set(uid, fp);
       cohort.observe(uid, fp, tripped, trustedIds.has(uid) ? (options.trustDays ?? 7) : 0);
       return u3.observeFingerprint(uid, fp);
@@ -275,6 +333,7 @@ export function createUnifiedGuard(options: UnifiedGuardOptions = {}) {
      * (internal containment); visible capping passes the U3 gate.
      */
     admitRecords(uid: string, sid: string, recordIds: Array<string | number>): boolean[] {
+      touchIdentity(uid);
       const m = meta(uid, sid);
       const ids = recordIds.map(String);
       accounting.consume(uid, ids);
@@ -299,6 +358,11 @@ export function createUnifiedGuard(options: UnifiedGuardOptions = {}) {
         let set = ipIdentities.get(m.ip);
         if (!set) { set = new Set(); ipIdentities.set(m.ip, set); }
         set.add(uid);
+        if (maxTracked > 0) {
+          let ips = ipsByUid.get(uid);
+          if (!ips) { ips = new Set(); ipsByUid.set(uid, ips); }
+          ips.add(m.ip);
+        }
       }
       const g = herdGroupOf(uid);
       const groupApplies = !!g && g.partition && !natPopulation(m.ip) && memberEvidence(uid, g, ids, st.ownIntent);
@@ -334,6 +398,27 @@ export function createUnifiedGuard(options: UnifiedGuardOptions = {}) {
       });
     },
     useCanary(uid: string, sid: string, token: string) { return u3.useCanary(uid, sid, token); },
+    /**
+     * Diagnostic state sizes for scale/memory measurement (3.6.0).
+     * The served-state maps are deliberately unbounded: evicting them
+     * would reset verify allowances and served exemptions, so memory
+     * grows with distinct identities - measure it here, shard/TTL at
+     * the host if needed. No 1M-identity single-instance claim.
+     */
+    _debugStats() {
+      let identityServedEntries = 0;
+      for (const set of identityServed.values()) identityServedEntries += set.size;
+      let groupServedEntries = 0;
+      for (const set of groupServed.values()) groupServedEntries += set.size;
+      return {
+        sessions: sessions.size, identityServedIds: identityServed.size,
+        identityServedEntries, ipIdentities: ipIdentities.size,
+        groupServedGroups: groupServed.size, groupServedEntries,
+        fpByUid: fpByUid.size, trustedIds: trustedIds.size,
+        trackedIdentities: trackedOrder.size, maxTrackedIdentities: maxTracked,
+        herd: herd._debugStats(),
+      };
+    },
     state(uid: string, sid: string) {
       const m = meta(uid, sid);
       const g = herdGroupOf(uid);

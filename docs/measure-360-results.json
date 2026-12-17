@@ -1,0 +1,2017 @@
+{
+ "tool": "scripts/measure-360.cjs",
+ "packageVersion": "3.6.0",
+ "date": "2026-12-17T08:45:43.908Z",
+ "node": "v24.22.1",
+ "platform": "linux x64",
+ "seed": 42,
+ "mode": "enforce",
+ "population": "human-traffic-sim 0.7.0, defense-stress/commerce/vietnam, streamPlanSessions",
+ "note": "diff/human/yield fields are deterministic at seed 42; wall and heap are machine-dependent",
+ "paired": {
+  "sessions": 4000,
+  "seed": 42,
+  "diffCount": 0,
+  "diffs": [],
+  "wallMs352": 65148,
+  "wallMs360": 19601,
+  "naturalWallMs352": 29371,
+  "naturalWallMs360": 1281,
+  "extractMs": 1039,
+  "human352": {
+   "n": 2480,
+   "affected": 0,
+   "denied": 0,
+   "friction": 0,
+   "affectedPct": 0,
+   "ci95UpperPct": 0.1207
+  },
+  "human360": {
+   "n": 2480,
+   "affected": 0,
+   "denied": 0,
+   "friction": 0,
+   "affectedPct": 0,
+   "ci95UpperPct": 0.1207
+  },
+  "herdUnionYieldLarge352": 38642,
+  "herdUnionYieldLarge360": 38642,
+  "arms": {
+   "3.5.2": {
+    "arm": "352",
+    "sessions": 4000,
+    "seed": 42,
+    "extractMs": 728,
+    "natural": {
+     "classes": {
+      "human": {
+       "n": 2480,
+       "requested": 96093,
+       "admitted": 96093,
+       "deniedSessions": 0,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 2084,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 0,
+       "verifyPassPct": 84
+      },
+      "good_bot_crawler": {
+       "n": 160,
+       "requested": 21462,
+       "admitted": 21462,
+       "deniedSessions": 0,
+       "frictionSessions": 41,
+       "blockedSessions": 0,
+       "verifyPass": 36,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 25.625,
+       "verifyPassPct": 22.5
+      },
+      "good_bot_monitor": {
+       "n": 40,
+       "requested": 0,
+       "admitted": 0,
+       "deniedSessions": 0,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 8,
+       "yieldPct": null,
+       "deniedPct": 0,
+       "frictionPct": 0,
+       "verifyPassPct": 20
+      },
+      "good_bot_api": {
+       "n": 120,
+       "requested": 18732,
+       "admitted": 18732,
+       "deniedSessions": 0,
+       "frictionSessions": 37,
+       "blockedSessions": 0,
+       "verifyPass": 26,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 30.8333,
+       "verifyPassPct": 21.7
+      },
+      "naive_scraper": {
+       "n": 240,
+       "requested": 43853,
+       "admitted": 33228,
+       "deniedSessions": 77,
+       "frictionSessions": 77,
+       "blockedSessions": 0,
+       "verifyPass": 69,
+       "yieldPct": 75.77,
+       "deniedPct": 32.0833,
+       "frictionPct": 32.0833,
+       "verifyPassPct": 28.8
+      },
+      "headless_scraper": {
+       "n": 280,
+       "requested": 51894,
+       "admitted": 49633,
+       "deniedSessions": 17,
+       "frictionSessions": 83,
+       "blockedSessions": 0,
+       "verifyPass": 87,
+       "yieldPct": 95.64,
+       "deniedPct": 6.0714,
+       "frictionPct": 29.6429,
+       "verifyPassPct": 31.1
+      },
+      "adaptive_bot": {
+       "n": 320,
+       "requested": 59385,
+       "admitted": 59060,
+       "deniedSessions": 5,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 320,
+       "yieldPct": 99.45,
+       "deniedPct": 1.5625,
+       "frictionPct": 0,
+       "verifyPassPct": 100
+      },
+      "herd_bot": {
+       "n": 240,
+       "requested": 46037,
+       "admitted": 45356,
+       "deniedSessions": 5,
+       "frictionSessions": 81,
+       "blockedSessions": 0,
+       "verifyPass": 68,
+       "yieldPct": 98.52,
+       "deniedPct": 2.0833,
+       "frictionPct": 33.75,
+       "verifyPassPct": 28.3
+      },
+      "form_abuse_bot": {
+       "n": 40,
+       "requested": 7825,
+       "admitted": 7825,
+       "deniedSessions": 0,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 40,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 0,
+       "verifyPassPct": 100
+      },
+      "ai_agent": {
+       "n": 80,
+       "requested": 832,
+       "admitted": 832,
+       "deniedSessions": 0,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 80,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 0,
+       "verifyPassPct": 100
+      }
+     },
+     "humanStrata": {
+      "all": {
+       "n": 2480,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.1207
+      },
+      "nat:21+": {
+       "n": 806,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.371
+      },
+      "device:phone": {
+       "n": 1714,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.1746
+      },
+      "heavy:normal": {
+       "n": 2220,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.1349
+      },
+      "identity:own": {
+       "n": 2089,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.1433
+      },
+      "trust:new": {
+       "n": 1252,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.239
+      },
+      "nat:2-4": {
+       "n": 757,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.395
+      },
+      "nat:5-20": {
+       "n": 684,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.437
+      },
+      "device:desktop": {
+       "n": 717,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.4169
+      },
+      "heavy:top-decile": {
+       "n": 260,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 1.1456
+      },
+      "trust:young": {
+       "n": 602,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.4964
+      },
+      "nat:1": {
+       "n": 233,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 1.2775
+      },
+      "trust:earned": {
+       "n": 626,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.4774
+      },
+      "identity:shared": {
+       "n": 391,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.7632
+      },
+      "device:tablet": {
+       "n": 49,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 5.9306
+      }
+     },
+     "latencyMs": {
+      "p50": 0.53,
+      "p95": 20.981,
+      "samples": 37
+     },
+     "calls": 15497
+    },
+    "naturalWallMs": 29371,
+    "harvestLarge": {
+     "dataset": 100000,
+     "singles": {
+      "naive_scraper": {
+       "n": 20,
+       "mean": 25113,
+       "median": 150,
+       "max": 100000,
+       "earnedTrustShare": 0.25,
+       "untrusted": {
+        "n": 15,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "headless_scraper": {
+       "n": 20,
+       "mean": 30105,
+       "median": 150,
+       "max": 100000,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "adaptive_bot": {
+       "n": 20,
+       "mean": 20639,
+       "median": 799,
+       "max": 100000,
+       "earnedTrustShare": 0.2,
+       "untrusted": {
+        "n": 16,
+        "mean": 799,
+        "median": 799,
+        "max": 799
+       }
+      },
+      "herd_bot": {
+       "n": 20,
+       "mean": 30105,
+       "median": 150,
+       "max": 100000,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "form_abuse_bot": {
+       "n": 20,
+       "mean": 30420,
+       "median": 600,
+       "max": 100000,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 600,
+        "median": 600,
+        "max": 600
+       }
+      },
+      "ai_agent": {
+       "n": 20,
+       "mean": 20559,
+       "median": 699,
+       "max": 100000,
+       "earnedTrustShare": 0.2,
+       "untrusted": {
+        "n": 16,
+        "mean": 699,
+        "median": 699,
+        "max": 699
+       }
+      }
+     },
+     "herd4": {
+      "groups": 10,
+      "meanUnion": 40406,
+      "medianUnion": 50338,
+      "maxUnion": 75169
+     },
+     "herd10": {
+      "groups": 5,
+      "meanUnion": 35115,
+      "medianUnion": 31183,
+      "maxUnion": 50845
+     },
+     "patient": {
+      "1h": {
+       "n": 7,
+       "mean": 747,
+       "max": 862
+      },
+      "24h": {
+       "n": 7,
+       "mean": 5085,
+       "max": 9145
+      },
+      "7d": {
+       "n": 7,
+       "mean": 32245,
+       "max": 60998
+      }
+     },
+     "canary": {
+      "served": 210,
+      "used": 105,
+      "blocked": 54
+     },
+     "chapter": {
+      "n": 20,
+      "target": 600,
+      "full": 19,
+      "mean": 598
+     },
+     "herdUnionYieldLarge": 38642
+    },
+    "harvestSmall": {
+     "dataset": 600,
+     "singles": {
+      "naive_scraper": {
+       "n": 20,
+       "mean": 263,
+       "median": 150,
+       "max": 600,
+       "earnedTrustShare": 0.25,
+       "untrusted": {
+        "n": 15,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "headless_scraper": {
+       "n": 20,
+       "mean": 285,
+       "median": 150,
+       "max": 600,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "adaptive_bot": {
+       "n": 20,
+       "mean": 600,
+       "median": 600,
+       "max": 600,
+       "earnedTrustShare": 0.2,
+       "untrusted": {
+        "n": 16,
+        "mean": 600,
+        "median": 600,
+        "max": 600
+       }
+      },
+      "herd_bot": {
+       "n": 20,
+       "mean": 285,
+       "median": 150,
+       "max": 600,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "form_abuse_bot": {
+       "n": 20,
+       "mean": 600,
+       "median": 600,
+       "max": 600,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 600,
+        "median": 600,
+        "max": 600
+       }
+      },
+      "ai_agent": {
+       "n": 20,
+       "mean": 600,
+       "median": 600,
+       "max": 600,
+       "earnedTrustShare": 0.2,
+       "untrusted": {
+        "n": 16,
+        "mean": 600,
+        "median": 600,
+        "max": 600
+       }
+      }
+     },
+     "herd4": {
+      "groups": 10,
+      "meanUnion": 600,
+      "medianUnion": 600,
+      "maxUnion": 600
+     },
+     "herd10": {
+      "groups": 5,
+      "meanUnion": 600,
+      "medianUnion": 600,
+      "maxUnion": 600
+     },
+     "patient": null,
+     "canary": {
+      "served": 160,
+      "used": 80,
+      "blocked": 80
+     },
+     "chapter": {
+      "n": 20,
+      "target": 600,
+      "full": 19,
+      "mean": 598
+     },
+     "herdUnionYieldLarge": null
+    },
+    "wallMs": 65148
+   },
+   "3.6.0": {
+    "arm": "360",
+    "sessions": 4000,
+    "seed": 42,
+    "extractMs": 1039,
+    "natural": {
+     "classes": {
+      "human": {
+       "n": 2480,
+       "requested": 96093,
+       "admitted": 96093,
+       "deniedSessions": 0,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 2084,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 0,
+       "verifyPassPct": 84
+      },
+      "good_bot_crawler": {
+       "n": 160,
+       "requested": 21462,
+       "admitted": 21462,
+       "deniedSessions": 0,
+       "frictionSessions": 41,
+       "blockedSessions": 0,
+       "verifyPass": 36,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 25.625,
+       "verifyPassPct": 22.5
+      },
+      "good_bot_monitor": {
+       "n": 40,
+       "requested": 0,
+       "admitted": 0,
+       "deniedSessions": 0,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 8,
+       "yieldPct": null,
+       "deniedPct": 0,
+       "frictionPct": 0,
+       "verifyPassPct": 20
+      },
+      "good_bot_api": {
+       "n": 120,
+       "requested": 18732,
+       "admitted": 18732,
+       "deniedSessions": 0,
+       "frictionSessions": 37,
+       "blockedSessions": 0,
+       "verifyPass": 26,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 30.8333,
+       "verifyPassPct": 21.7
+      },
+      "naive_scraper": {
+       "n": 240,
+       "requested": 43853,
+       "admitted": 33228,
+       "deniedSessions": 77,
+       "frictionSessions": 77,
+       "blockedSessions": 0,
+       "verifyPass": 69,
+       "yieldPct": 75.77,
+       "deniedPct": 32.0833,
+       "frictionPct": 32.0833,
+       "verifyPassPct": 28.8
+      },
+      "headless_scraper": {
+       "n": 280,
+       "requested": 51894,
+       "admitted": 49633,
+       "deniedSessions": 17,
+       "frictionSessions": 83,
+       "blockedSessions": 0,
+       "verifyPass": 87,
+       "yieldPct": 95.64,
+       "deniedPct": 6.0714,
+       "frictionPct": 29.6429,
+       "verifyPassPct": 31.1
+      },
+      "adaptive_bot": {
+       "n": 320,
+       "requested": 59385,
+       "admitted": 59060,
+       "deniedSessions": 5,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 320,
+       "yieldPct": 99.45,
+       "deniedPct": 1.5625,
+       "frictionPct": 0,
+       "verifyPassPct": 100
+      },
+      "herd_bot": {
+       "n": 240,
+       "requested": 46037,
+       "admitted": 45356,
+       "deniedSessions": 5,
+       "frictionSessions": 81,
+       "blockedSessions": 0,
+       "verifyPass": 68,
+       "yieldPct": 98.52,
+       "deniedPct": 2.0833,
+       "frictionPct": 33.75,
+       "verifyPassPct": 28.3
+      },
+      "form_abuse_bot": {
+       "n": 40,
+       "requested": 7825,
+       "admitted": 7825,
+       "deniedSessions": 0,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 40,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 0,
+       "verifyPassPct": 100
+      },
+      "ai_agent": {
+       "n": 80,
+       "requested": 832,
+       "admitted": 832,
+       "deniedSessions": 0,
+       "frictionSessions": 0,
+       "blockedSessions": 0,
+       "verifyPass": 80,
+       "yieldPct": 100,
+       "deniedPct": 0,
+       "frictionPct": 0,
+       "verifyPassPct": 100
+      }
+     },
+     "humanStrata": {
+      "all": {
+       "n": 2480,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.1207
+      },
+      "nat:21+": {
+       "n": 806,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.371
+      },
+      "device:phone": {
+       "n": 1714,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.1746
+      },
+      "heavy:normal": {
+       "n": 2220,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.1349
+      },
+      "identity:own": {
+       "n": 2089,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.1433
+      },
+      "trust:new": {
+       "n": 1252,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.239
+      },
+      "nat:2-4": {
+       "n": 757,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.395
+      },
+      "nat:5-20": {
+       "n": 684,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.437
+      },
+      "device:desktop": {
+       "n": 717,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.4169
+      },
+      "heavy:top-decile": {
+       "n": 260,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 1.1456
+      },
+      "trust:young": {
+       "n": 602,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.4964
+      },
+      "nat:1": {
+       "n": 233,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 1.2775
+      },
+      "trust:earned": {
+       "n": 626,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.4774
+      },
+      "identity:shared": {
+       "n": 391,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 0.7632
+      },
+      "device:tablet": {
+       "n": 49,
+       "affected": 0,
+       "denied": 0,
+       "friction": 0,
+       "affectedPct": 0,
+       "ci95UpperPct": 5.9306
+      }
+     },
+     "latencyMs": {
+      "p50": 0.177,
+      "p95": 0.668,
+      "samples": 37
+     },
+     "calls": 15497
+    },
+    "naturalWallMs": 1281,
+    "harvestLarge": {
+     "dataset": 100000,
+     "singles": {
+      "naive_scraper": {
+       "n": 20,
+       "mean": 25113,
+       "median": 150,
+       "max": 100000,
+       "earnedTrustShare": 0.25,
+       "untrusted": {
+        "n": 15,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "headless_scraper": {
+       "n": 20,
+       "mean": 30105,
+       "median": 150,
+       "max": 100000,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "adaptive_bot": {
+       "n": 20,
+       "mean": 20639,
+       "median": 799,
+       "max": 100000,
+       "earnedTrustShare": 0.2,
+       "untrusted": {
+        "n": 16,
+        "mean": 799,
+        "median": 799,
+        "max": 799
+       }
+      },
+      "herd_bot": {
+       "n": 20,
+       "mean": 30105,
+       "median": 150,
+       "max": 100000,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "form_abuse_bot": {
+       "n": 20,
+       "mean": 30420,
+       "median": 600,
+       "max": 100000,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 600,
+        "median": 600,
+        "max": 600
+       }
+      },
+      "ai_agent": {
+       "n": 20,
+       "mean": 20559,
+       "median": 699,
+       "max": 100000,
+       "earnedTrustShare": 0.2,
+       "untrusted": {
+        "n": 16,
+        "mean": 699,
+        "median": 699,
+        "max": 699
+       }
+      }
+     },
+     "herd4": {
+      "groups": 10,
+      "meanUnion": 40406,
+      "medianUnion": 50338,
+      "maxUnion": 75169
+     },
+     "herd10": {
+      "groups": 5,
+      "meanUnion": 35115,
+      "medianUnion": 31183,
+      "maxUnion": 50845
+     },
+     "patient": {
+      "1h": {
+       "n": 7,
+       "mean": 747,
+       "max": 862
+      },
+      "24h": {
+       "n": 7,
+       "mean": 5085,
+       "max": 9145
+      },
+      "7d": {
+       "n": 7,
+       "mean": 32245,
+       "max": 60998
+      }
+     },
+     "canary": {
+      "served": 210,
+      "used": 105,
+      "blocked": 54
+     },
+     "chapter": {
+      "n": 20,
+      "target": 600,
+      "full": 19,
+      "mean": 598
+     },
+     "herdUnionYieldLarge": 38642
+    },
+    "harvestSmall": {
+     "dataset": 600,
+     "singles": {
+      "naive_scraper": {
+       "n": 20,
+       "mean": 263,
+       "median": 150,
+       "max": 600,
+       "earnedTrustShare": 0.25,
+       "untrusted": {
+        "n": 15,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "headless_scraper": {
+       "n": 20,
+       "mean": 285,
+       "median": 150,
+       "max": 600,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "adaptive_bot": {
+       "n": 20,
+       "mean": 600,
+       "median": 600,
+       "max": 600,
+       "earnedTrustShare": 0.2,
+       "untrusted": {
+        "n": 16,
+        "mean": 600,
+        "median": 600,
+        "max": 600
+       }
+      },
+      "herd_bot": {
+       "n": 20,
+       "mean": 285,
+       "median": 150,
+       "max": 600,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 150,
+        "median": 150,
+        "max": 150
+       }
+      },
+      "form_abuse_bot": {
+       "n": 20,
+       "mean": 600,
+       "median": 600,
+       "max": 600,
+       "earnedTrustShare": 0.3,
+       "untrusted": {
+        "n": 14,
+        "mean": 600,
+        "median": 600,
+        "max": 600
+       }
+      },
+      "ai_agent": {
+       "n": 20,
+       "mean": 600,
+       "median": 600,
+       "max": 600,
+       "earnedTrustShare": 0.2,
+       "untrusted": {
+        "n": 16,
+        "mean": 600,
+        "median": 600,
+        "max": 600
+       }
+      }
+     },
+     "herd4": {
+      "groups": 10,
+      "meanUnion": 600,
+      "medianUnion": 600,
+      "maxUnion": 600
+     },
+     "herd10": {
+      "groups": 5,
+      "meanUnion": 600,
+      "medianUnion": 600,
+      "maxUnion": 600
+     },
+     "patient": null,
+     "canary": {
+      "served": 160,
+      "used": 80,
+      "blocked": 80
+     },
+     "chapter": {
+      "n": 20,
+      "target": 600,
+      "full": 19,
+      "mean": 598
+     },
+     "herdUnionYieldLarge": null
+    },
+    "wallMs": 19601
+   }
+  }
+ },
+ "ladder": {
+  "10000": {
+   "sessions": 10000,
+   "arm": "360",
+   "extractMs": 1402,
+   "naturalWallMs": 2863,
+   "msPerSession": 0.286,
+   "heapBeforeMB": 8,
+   "heapAfterGcMB": 164,
+   "rssAfterGcMB": 407,
+   "latencyMs": {
+    "p50": 0.213,
+    "p95": 0.887,
+    "samples": 96
+   },
+   "human": {
+    "n": 6200,
+    "affected": 0,
+    "denied": 0,
+    "friction": 0,
+    "affectedPct": 0,
+    "ci95UpperPct": 0.0483
+   },
+   "humanStrata": {
+    "all": {
+     "n": 6200,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0483
+    },
+    "nat:21+": {
+     "n": 1948,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.1537
+    },
+    "device:phone": {
+     "n": 4324,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0693
+    },
+    "heavy:normal": {
+     "n": 5577,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0537
+    },
+    "identity:own": {
+     "n": 5232,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0572
+    },
+    "trust:young": {
+     "n": 1590,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.1882
+    },
+    "nat:5-20": {
+     "n": 1567,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.191
+    },
+    "nat:1": {
+     "n": 582,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.5134
+    },
+    "trust:earned": {
+     "n": 1570,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.1906
+    },
+    "nat:2-4": {
+     "n": 2103,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.1423
+    },
+    "device:tablet": {
+     "n": 135,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 2.1946
+    },
+    "trust:new": {
+     "n": 3040,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0985
+    },
+    "device:desktop": {
+     "n": 1741,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.1719
+    },
+    "identity:shared": {
+     "n": 968,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.309
+    },
+    "heavy:top-decile": {
+     "n": 623,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.4797
+    }
+   },
+   "classes": {
+    "human": {
+     "n": 6200,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    },
+    "good_bot_crawler": {
+     "n": 400,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 98
+    },
+    "good_bot_monitor": {
+     "n": 100,
+     "yieldPct": null,
+     "denied": 0,
+     "friction": 0
+    },
+    "good_bot_api": {
+     "n": 300,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 95
+    },
+    "naive_scraper": {
+     "n": 600,
+     "yieldPct": 75.58,
+     "denied": 232,
+     "friction": 235
+    },
+    "headless_scraper": {
+     "n": 700,
+     "yieldPct": 92.08,
+     "denied": 78,
+     "friction": 249
+    },
+    "adaptive_bot": {
+     "n": 800,
+     "yieldPct": 99.26,
+     "denied": 7,
+     "friction": 0
+    },
+    "herd_bot": {
+     "n": 600,
+     "yieldPct": 97.92,
+     "denied": 13,
+     "friction": 214
+    },
+    "form_abuse_bot": {
+     "n": 100,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    },
+    "ai_agent": {
+     "n": 200,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    }
+   },
+   "guardState": {
+    "sessions": 10000,
+    "identityServedIds": 8724,
+    "identityServedEntries": 740666,
+    "ipIdentities": 2207,
+    "groupServedGroups": 0,
+    "groupServedEntries": 0,
+    "fpByUid": 9708,
+    "trustedIds": 2544,
+    "trackedIdentities": 0,
+    "maxTrackedIdentities": 0,
+    "herd": {
+     "identities": 2000,
+     "chainedGroups": 0,
+     "coverageGroups": 368,
+     "largestCoverageGroup": 1633,
+     "coverageMembers": 2000
+    }
+   }
+  },
+  "50000": {
+   "sessions": 50000,
+   "arm": "360",
+   "extractMs": 4268,
+   "naturalWallMs": 17896,
+   "msPerSession": 0.358,
+   "heapBeforeMB": 8,
+   "heapAfterGcMB": 263,
+   "rssAfterGcMB": 972,
+   "latencyMs": {
+    "p50": 0.242,
+    "p95": 0.852,
+    "samples": 466
+   },
+   "human": {
+    "n": 31000,
+    "affected": 0,
+    "denied": 0,
+    "friction": 0,
+    "affectedPct": 0,
+    "ci95UpperPct": 0.0097
+   },
+   "humanStrata": {
+    "all": {
+     "n": 31000,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0097
+    },
+    "nat:5-20": {
+     "n": 8641,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0347
+    },
+    "device:phone": {
+     "n": 21674,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0138
+    },
+    "heavy:normal": {
+     "n": 27855,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0108
+    },
+    "identity:own": {
+     "n": 26197,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0114
+    },
+    "trust:earned": {
+     "n": 7803,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0384
+    },
+    "nat:21+": {
+     "n": 9372,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.032
+    },
+    "trust:young": {
+     "n": 7750,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0386
+    },
+    "device:desktop": {
+     "n": 8724,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0343
+    },
+    "trust:new": {
+     "n": 15447,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0194
+    },
+    "nat:1": {
+     "n": 2860,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.1047
+    },
+    "heavy:top-decile": {
+     "n": 3145,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0952
+    },
+    "identity:shared": {
+     "n": 4803,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0624
+    },
+    "nat:2-4": {
+     "n": 10127,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0296
+    },
+    "device:tablet": {
+     "n": 602,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.4964
+    }
+   },
+   "classes": {
+    "human": {
+     "n": 31000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    },
+    "good_bot_crawler": {
+     "n": 2000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 517
+    },
+    "good_bot_monitor": {
+     "n": 500,
+     "yieldPct": null,
+     "denied": 0,
+     "friction": 0
+    },
+    "good_bot_api": {
+     "n": 1500,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 443
+    },
+    "naive_scraper": {
+     "n": 3000,
+     "yieldPct": 74.13,
+     "denied": 1077,
+     "friction": 1103
+    },
+    "headless_scraper": {
+     "n": 3500,
+     "yieldPct": 92.6,
+     "denied": 336,
+     "friction": 1296
+    },
+    "adaptive_bot": {
+     "n": 4000,
+     "yieldPct": 99.04,
+     "denied": 50,
+     "friction": 0
+    },
+    "herd_bot": {
+     "n": 3000,
+     "yieldPct": 97.97,
+     "denied": 95,
+     "friction": 1145
+    },
+    "form_abuse_bot": {
+     "n": 500,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    },
+    "ai_agent": {
+     "n": 1000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    }
+   },
+   "guardState": {
+    "sessions": 50000,
+    "identityServedIds": 43563,
+    "identityServedEntries": 3727738,
+    "ipIdentities": 10739,
+    "groupServedGroups": 0,
+    "groupServedEntries": 0,
+    "fpByUid": 48516,
+    "trustedIds": 12474,
+    "trackedIdentities": 0,
+    "maxTrackedIdentities": 0,
+    "herd": {
+     "identities": 2000,
+     "chainedGroups": 0,
+     "coverageGroups": 327,
+     "largestCoverageGroup": 1674,
+     "coverageMembers": 2000
+    }
+   }
+  },
+  "100000": {
+   "sessions": 100000,
+   "arm": "360",
+   "extractMs": 7622,
+   "naturalWallMs": 32477,
+   "msPerSession": 0.325,
+   "heapBeforeMB": 7,
+   "heapAfterGcMB": 405,
+   "rssAfterGcMB": 1413,
+   "latencyMs": {
+    "p50": 0.229,
+    "p95": 0.703,
+    "samples": 913
+   },
+   "human": {
+    "n": 62000,
+    "affected": 1,
+    "denied": 1,
+    "friction": 0,
+    "affectedPct": 0.0016,
+    "ci95UpperPct": 0.0079
+   },
+   "humanStrata": {
+    "all": {
+     "n": 62000,
+     "affected": 1,
+     "denied": 1,
+     "friction": 0,
+     "affectedPct": 0.0016,
+     "ci95UpperPct": 0.0079
+    },
+    "nat:5-20": {
+     "n": 17646,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.017
+    },
+    "device:phone": {
+     "n": 43299,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0069
+    },
+    "heavy:normal": {
+     "n": 55544,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0054
+    },
+    "identity:own": {
+     "n": 52213,
+     "affected": 1,
+     "denied": 1,
+     "friction": 0,
+     "affectedPct": 0.0019,
+     "ci95UpperPct": 0.0093
+    },
+    "trust:young": {
+     "n": 15329,
+     "affected": 1,
+     "denied": 1,
+     "friction": 0,
+     "affectedPct": 0.0065,
+     "ci95UpperPct": 0.0318
+    },
+    "nat:21+": {
+     "n": 18485,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0162
+    },
+    "trust:earned": {
+     "n": 15611,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0192
+    },
+    "nat:2-4": {
+     "n": 20262,
+     "affected": 1,
+     "denied": 1,
+     "friction": 0,
+     "affectedPct": 0.0049,
+     "ci95UpperPct": 0.0241
+    },
+    "identity:shared": {
+     "n": 9787,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0306
+    },
+    "trust:new": {
+     "n": 31060,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0096
+    },
+    "device:desktop": {
+     "n": 17460,
+     "affected": 1,
+     "denied": 1,
+     "friction": 0,
+     "affectedPct": 0.0057,
+     "ci95UpperPct": 0.028
+    },
+    "heavy:top-decile": {
+     "n": 6456,
+     "affected": 1,
+     "denied": 1,
+     "friction": 0,
+     "affectedPct": 0.0155,
+     "ci95UpperPct": 0.0756
+    },
+    "nat:1": {
+     "n": 5607,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0534
+    },
+    "device:tablet": {
+     "n": 1241,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.2411
+    }
+   },
+   "classes": {
+    "human": {
+     "n": 62000,
+     "yieldPct": 99.99,
+     "denied": 1,
+     "friction": 0
+    },
+    "good_bot_crawler": {
+     "n": 4000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 1053
+    },
+    "good_bot_monitor": {
+     "n": 1000,
+     "yieldPct": null,
+     "denied": 0,
+     "friction": 0
+    },
+    "good_bot_api": {
+     "n": 3000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 870
+    },
+    "naive_scraper": {
+     "n": 6000,
+     "yieldPct": 73.99,
+     "denied": 2257,
+     "friction": 2277
+    },
+    "headless_scraper": {
+     "n": 7000,
+     "yieldPct": 91.91,
+     "denied": 795,
+     "friction": 2745
+    },
+    "adaptive_bot": {
+     "n": 8000,
+     "yieldPct": 98.92,
+     "denied": 102,
+     "friction": 0
+    },
+    "herd_bot": {
+     "n": 6000,
+     "yieldPct": 98.04,
+     "denied": 141,
+     "friction": 2307
+    },
+    "form_abuse_bot": {
+     "n": 1000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    },
+    "ai_agent": {
+     "n": 2000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    }
+   },
+   "guardState": {
+    "sessions": 100000,
+    "identityServedIds": 86960,
+    "identityServedEntries": 7451391,
+    "ipIdentities": 21422,
+    "groupServedGroups": 1,
+    "groupServedEntries": 468,
+    "fpByUid": 97025,
+    "trustedIds": 24948,
+    "trackedIdentities": 0,
+    "maxTrackedIdentities": 0,
+    "herd": {
+     "identities": 2000,
+     "chainedGroups": 0,
+     "coverageGroups": 356,
+     "largestCoverageGroup": 1645,
+     "coverageMembers": 2000
+    }
+   }
+  }
+ },
+ "cap": {
+  "sessions": 50000,
+  "maxTrackedIdentities": 10000,
+  "run": {
+   "sessions": 50000,
+   "arm": "cap",
+   "extractMs": 4448,
+   "naturalWallMs": 15306,
+   "msPerSession": 0.306,
+   "heapBeforeMB": 8,
+   "heapAfterGcMB": 148,
+   "rssAfterGcMB": 923,
+   "latencyMs": {
+    "p50": 0.206,
+    "p95": 0.636,
+    "samples": 466
+   },
+   "human": {
+    "n": 31000,
+    "affected": 0,
+    "denied": 0,
+    "friction": 0,
+    "affectedPct": 0,
+    "ci95UpperPct": 0.0097
+   },
+   "humanStrata": {
+    "all": {
+     "n": 31000,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0097
+    },
+    "nat:5-20": {
+     "n": 8641,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0347
+    },
+    "device:phone": {
+     "n": 21674,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0138
+    },
+    "heavy:normal": {
+     "n": 27855,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0108
+    },
+    "identity:own": {
+     "n": 26197,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0114
+    },
+    "trust:earned": {
+     "n": 7803,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0384
+    },
+    "nat:21+": {
+     "n": 9372,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.032
+    },
+    "trust:young": {
+     "n": 7750,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0386
+    },
+    "device:desktop": {
+     "n": 8724,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0343
+    },
+    "trust:new": {
+     "n": 15447,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0194
+    },
+    "nat:1": {
+     "n": 2860,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.1047
+    },
+    "heavy:top-decile": {
+     "n": 3145,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0952
+    },
+    "identity:shared": {
+     "n": 4803,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0624
+    },
+    "nat:2-4": {
+     "n": 10127,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.0296
+    },
+    "device:tablet": {
+     "n": 602,
+     "affected": 0,
+     "denied": 0,
+     "friction": 0,
+     "affectedPct": 0,
+     "ci95UpperPct": 0.4964
+    }
+   },
+   "classes": {
+    "human": {
+     "n": 31000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    },
+    "good_bot_crawler": {
+     "n": 2000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 517
+    },
+    "good_bot_monitor": {
+     "n": 500,
+     "yieldPct": null,
+     "denied": 0,
+     "friction": 0
+    },
+    "good_bot_api": {
+     "n": 1500,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 443
+    },
+    "naive_scraper": {
+     "n": 3000,
+     "yieldPct": 74.02,
+     "denied": 1083,
+     "friction": 1103
+    },
+    "headless_scraper": {
+     "n": 3500,
+     "yieldPct": 92.6,
+     "denied": 336,
+     "friction": 1296
+    },
+    "adaptive_bot": {
+     "n": 4000,
+     "yieldPct": 99.03,
+     "denied": 51,
+     "friction": 0
+    },
+    "herd_bot": {
+     "n": 3000,
+     "yieldPct": 97.87,
+     "denied": 96,
+     "friction": 1145
+    },
+    "form_abuse_bot": {
+     "n": 500,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    },
+    "ai_agent": {
+     "n": 1000,
+     "yieldPct": 100,
+     "denied": 0,
+     "friction": 0
+    }
+   },
+   "guardState": {
+    "sessions": 10113,
+    "identityServedIds": 8897,
+    "identityServedEntries": 602071,
+    "ipIdentities": 4018,
+    "groupServedGroups": 0,
+    "groupServedEntries": 0,
+    "fpByUid": 10000,
+    "trustedIds": 2523,
+    "trackedIdentities": 10000,
+    "maxTrackedIdentities": 10000,
+    "herd": {
+     "identities": 2000,
+     "chainedGroups": 0,
+     "coverageGroups": 327,
+     "largestCoverageGroup": 1674,
+     "coverageMembers": 2000
+    }
+   }
+  },
+  "heapAfterGcMB": 148,
+  "heapUnboundedMB": 263,
+  "msPerSession": 0.306,
+  "msPerSessionUnbounded": 0.358,
+  "human": {
+   "n": 31000,
+   "affected": 0,
+   "denied": 0,
+   "friction": 0,
+   "affectedPct": 0,
+   "ci95UpperPct": 0.0097
+  },
+  "humanUnbounded": {
+   "n": 31000,
+   "affected": 0,
+   "denied": 0,
+   "friction": 0,
+   "affectedPct": 0,
+   "ci95UpperPct": 0.0097
+  }
+ },
+ "mutation": [
+  {
+   "name": "eviction-refcount",
+   "what": "unfold deletes a shared key instead of decrementing its refcount",
+   "clean": {
+    "pass": true,
+    "detail": "combinedCoverage after evicting a = 80, expected 80 (b's shared keys survive)"
+   },
+   "mutant": {
+    "pass": false,
+    "detail": "combinedCoverage after evicting a = 40, expected 80 (b's shared keys survive)"
+   },
+   "killed": true
+  },
+  {
+   "name": "elias-fano-exact",
+   "what": "efContains accepts the first fingerprint >= target instead of exact match",
+   "clean": {
+    "pass": true,
+    "detail": "present yes 5000/5000, absent false-yes 0/20000 (bound <=5)"
+   },
+   "mutant": {
+    "pass": false,
+    "detail": "present yes 5000/5000, absent false-yes 315/20000 (bound <=5)"
+   },
+   "killed": true
+  },
+  {
+   "name": "bound-cap",
+   "what": "tracked-identity eviction bound effectively removed",
+   "clean": {
+    "pass": true,
+    "detail": "trackedIdentities after 500 identities at cap 50 = 50, expected 50"
+   },
+   "mutant": {
+    "pass": false,
+    "detail": "trackedIdentities after 500 identities at cap 50 = 500, expected 50"
+   },
+   "killed": true
+  }
+ ]
+}

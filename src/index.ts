@@ -199,3 +199,4 @@ export * from "./tier2-active/placement-verify";
 export * from "./tier2-active/verify-gate";
 export * from "./tier2-active/decode-first";
 export * from "./tier2-active/fingerprint-cohort";
+export * from "./tier2-active/membership-history";

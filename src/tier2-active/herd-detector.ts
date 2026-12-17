@@ -415,6 +415,21 @@ export interface HerdDetector {
   observe(event: HerdEvent): HerdObservation;
   /** Diagnostic listing of current groups (v1 per-IP, v1 cohort, v2 coverage) with their latest scores. */
   groups(): HerdGroupInfo[];
+  /**
+   * Indexed lookup: only the groups containing this identity, in the
+   * same relative order `groups()` lists them and the same snapshot
+   * shape. O(groups containing the identity), not O(all groups) - the
+   * per-admission hot path at population scale (3.6.0).
+   */
+  groupsOf(identity: string): HerdGroupInfo[];
+  /** Diagnostic state sizes for scale/memory measurement (3.6.0). */
+  _debugStats(): {
+    identities: number;
+    chainedGroups: number;
+    coverageGroups: number;
+    largestCoverageGroup: number;
+    coverageMembers: number;
+  };
   /** Clear one identity (and its group memberships), or all detector state when called with no argument. */
   reset(identity?: string): void;
 }
@@ -582,9 +597,9 @@ const DEFAULT_CHAINING_WINDOW_MS = 120 * MIN_MS;
 const DEFAULT_COACTIVITY_WINDOW_MS = 15 * MIN_MS;
 const DEFAULT_COACT_LINK_MS = 60 * MIN_MS;
 const DEFAULT_ACTIVITY_WINDOW_MS = 7 * 24 * 3600 * 1000;
-/** Hash-space blocks for the pair pre-filter bitmap: 1024 blocks = 16 BigUint64 words = 128 bytes per identity. */
+/** Hash-space blocks for the pair pre-filter bitmap: 1024 blocks = 128 bytes per identity, stored as 32 uint32 words (3.6.0: same blocks, no BigInt ops in the leader scan). */
 const BITMAP_BLOCKS = 1024;
-const BITMAP_WORDS = BITMAP_BLOCKS / 64;
+const BITMAP_WORDS = BITMAP_BLOCKS / 32;
 
 /**
  * FNV-1a 64-bit over UTF-16 code units, rendered as 16 hex chars - the
@@ -622,7 +637,7 @@ interface IdentityState {
   indices: Set<number>;
   largestRun: number;
   /** Hash-space block bitmap over `keys`, for the pair pre-filter. */
-  bitmap: BigUint64Array;
+  bitmap: Uint32Array;
   /** Stored-set size at this identity's last leader scan (grouping v2 throttle). */
   lastLeaderScanSize: number;
   lastActive: number;
@@ -630,6 +645,10 @@ interface IdentityState {
   lastActiveMono: number;
   ipGroupId?: number;
   cohortGroupId?: number;
+  /** Cached computeFeatures contiguity term, refreshed in observe() after every keys/limit mutation (3.6.0). */
+  contRatio?: number;
+  /** Cached cap-pressure term; undefined when a host getLimit callback can change limits between observes. */
+  capFlag?: boolean;
 }
 
 interface ChainedGroup {
@@ -660,7 +679,7 @@ interface CoverageGroup {
   members: Set<string>;
   combined: Map<string, number>;
   /** OR of member block bitmaps: the leader aggregate's pre-filter sketch. */
-  bitmap: BigUint64Array;
+  bitmap: Uint32Array;
   sumSizes: number;
   flagged: boolean;
   /** Per-member unique coverage at its last flag announcement (see the header's re-announcement paragraph). */
@@ -715,13 +734,28 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
 
   const identities = new Map<string, IdentityState>();
   const chainedGroups = new Map<number, ChainedGroup>();
-  /** Union-find parent pointers for grouping v2. */
-  const parent = new Map<string, string>();
-  /** Coverage aggregates keyed by union-find ROOT identity. */
-  const coverageGroups = new Map<string, CoverageGroup>();
+  /** kind+"\n"+key -> chained group ids in insertion order, so chainInto scans only same-key groups (3.6.0). */
+  const chainedByKindKey = new Map<string, Set<number>>();
+  /** Identity -> coverage group id, maintained on create/merge/remove (3.6.0; no union-find chains). */
+  const parent = new Map<string, number>();
+  /** Coverage aggregates keyed by group id. */
+  const coverageGroups = new Map<number, CoverageGroup>();
   let groupSeq = 0;
 
   const distinctOf = (st: IdentityState): number => st.keys.size + st.overflowDistinct;
+
+  /*
+   * Cache computeFeatures' per-member terms (3.6.0). Refreshed in
+   * observe() after every mutation of keys/overflow/budgetLimit, before
+   * any scoring - values identical to computing inline. With a host
+   * getLimit callback the limit can change between observes, so capFlag
+   * is not cached then (computed inline, exactly as before); without
+   * one it only depends on state mutated inside observe().
+   */
+  const refreshFeatureCache = (st: IdentityState): void => {
+    st.contRatio = st.keys.size > 0 ? st.largestRun / st.keys.size : 0;
+    st.capFlag = options.getLimit ? undefined : distinctOf(st) >= 0.9 * limitOf(st);
+  };
 
   const limitOf = (st: IdentityState): number => {
     if (st.budgetLimit !== undefined && st.budgetLimit > 0) return st.budgetLimit;
@@ -784,13 +818,13 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
     for (const member of members) {
       const st = identities.get(member);
       if (!st) continue;
-      if (st.signupTs !== undefined) {
+      if (includeCluster && st.signupTs !== undefined) {
         if (st.signupTs < minSignup) minSignup = st.signupTs;
         if (st.signupTs > maxSignup) maxSignup = st.signupTs;
       }
-      contSum += st.keys.size > 0 ? st.largestRun / st.keys.size : 0;
+      contSum += st.contRatio ?? 0;
       if (nowMono - st.lastActiveMono <= coActivityWindowMs) coActive++;
-      if (distinctOf(st) >= 0.9 * limitOf(st)) capCount++;
+      if (st.capFlag ?? distinctOf(st) >= 0.9 * limitOf(st)) capCount++;
     }
     const spanMin = maxSignup >= minSignup ? (maxSignup - minSignup) / MIN_MS : 0;
     const overlapRatio = (sumSizes - combined) / Math.max(1, sumSizes);
@@ -982,8 +1016,9 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
       if (existing) return existing;
     }
     let target: ChainedGroup | undefined;
-    for (const group of chainedGroups.values()) {
-      if (group.kind !== kind || group.key !== key) continue;
+    for (const gid of chainedByKindKey.get(kind + "\n" + key) ?? []) {
+      const group = chainedGroups.get(gid);
+      if (!group) continue;
       for (const member of group.members) {
         const memberState = identities.get(member);
         if (memberState?.signupTs !== undefined && Math.abs(memberState.signupTs - signupTs) <= chainingWindowMs) {
@@ -1011,6 +1046,13 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
         maxScore: 0,
       };
       chainedGroups.set(target.id, target);
+      const kk = kind + "\n" + key;
+      let bucket = chainedByKindKey.get(kk);
+      if (!bucket) {
+        bucket = new Set<number>();
+        chainedByKindKey.set(kk, bucket);
+      }
+      bucket.add(target.id);
     }
     if (!target.members.has(st.identity)) {
       target.members.add(st.identity);
@@ -1024,26 +1066,15 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
 
   /* --------------------- grouping v2: coverage complement ------------------ */
 
-  const findRoot = (identity: string): string => {
-    let root = identity;
-    while (parent.get(root) !== root) root = parent.get(root) as string;
-    let cursor = identity;
-    while (parent.get(cursor) !== cursor) {
-      const next = parent.get(cursor) as string;
-      parent.set(cursor, root);
-      cursor = next;
-    }
-    return root;
-  };
+  const findRoot = (identity: string): number => parent.get(identity) as number;
 
-  const ensureCoverageNode = (st: IdentityState): string => {
+  const ensureCoverageNode = (st: IdentityState): number => {
     if (parent.has(st.identity)) return findRoot(st.identity);
-    parent.set(st.identity, st.identity);
     const group: CoverageGroup = {
       id: ++groupSeq,
       members: new Set<string>([st.identity]),
       combined: new Map<string, number>(),
-      bitmap: new BigUint64Array(st.bitmap),
+      bitmap: new Uint32Array(st.bitmap),
       sumSizes: 0,
       flagged: false,
       announcedUnique: new Map<string, number>(),
@@ -1057,20 +1088,24 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
     // Seed with the identity's full stored set (which already includes the current event's records).
     for (const key of st.keys) group.combined.set(key, 1);
     group.sumSizes = st.keys.size;
-    coverageGroups.set(st.identity, group);
-    return st.identity;
+    coverageGroups.set(group.id, group);
+    parent.set(st.identity, group.id);
+    return group.id;
   };
 
-  const mergeCoverage = (rootA: string, rootB: string): string => {
+  const mergeCoverage = (rootA: number, rootB: number): number => {
     if (rootA === rootB) return rootA;
     const a = coverageGroups.get(rootA) as CoverageGroup;
     const b = coverageGroups.get(rootB) as CoverageGroup;
     const [big, small, bigRoot, smallRoot] = a.members.size >= b.members.size ? [a, b, rootA, rootB] : [b, a, rootB, rootA];
-    for (const member of small.members) big.members.add(member);
+    for (const member of small.members) {
+      big.members.add(member);
+      parent.set(member, bigRoot); // keep the identity -> group index exact on merge
+    }
     big.sumSizes += small.sumSizes;
     for (const [key, count] of small.combined) big.combined.set(key, (big.combined.get(key) ?? 0) + count);
     for (let i = 0; i < BITMAP_WORDS; i++) {
-      big.bitmap[i] = (big.bitmap[i] as bigint) | (small.bitmap[i] as bigint);
+      big.bitmap[i] = (big.bitmap[i] as number) | (small.bitmap[i] as number);
     }
     for (const [member, announcedAt] of small.announcedUnique) {
       if (!announcementSettled(big.announcedUnique.get(member)) || !big.announcedUnique.has(member)) {
@@ -1089,45 +1124,36 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
     if (small.flagged && !big.flagged) {
       big.flagged = true;
     }
-    parent.set(smallRoot, bigRoot);
     coverageGroups.delete(smallRoot);
     return bigRoot;
   };
 
-  const sharedBlocks = (a: BigUint64Array, b: BigUint64Array): number => {
+  const sharedBlocks = (a: Uint32Array, b: Uint32Array): number => {
     let shared = 0;
     for (let i = 0; i < BITMAP_WORDS; i++) {
-      if (((a[i] as bigint) & (b[i] as bigint)) !== 0n) shared++;
+      if (((a[i] as number) & (b[i] as number)) !== 0) shared++;
     }
     return shared;
   };
 
   /* ------------------------------ eviction -------------------------------- */
 
-  const rebuildChained = (group: ChainedGroup): void => {
-    group.combined.clear();
-    group.sumSizes = 0;
-    for (const member of group.members) {
-      const st = identities.get(member);
-      if (st) foldIntoChained(group, st, st.keys);
+  /*
+   * Exact inverse of the fold (3.6.0): `combined` is a refcount map
+   * over members' stored keys and `sumSizes` their total, so removing
+   * one member is a decrement per stored key - O(keys of the evicted
+   * identity), not O(whole group). The pre-3.6.0 rebuild of the whole
+   * aggregate on every eviction past maxIdentities was 85% of
+   * mega-test CPU at 4,000 sessions (profile 2026-12-15).
+   */
+  const unfold = (group: ChainedGroup | CoverageGroup, st: IdentityState): void => {
+    for (const key of st.keys) {
+      const c = group.combined.get(key);
+      if (c === undefined) continue;
+      if (c <= 1) group.combined.delete(key);
+      else group.combined.set(key, c - 1);
     }
-  };
-
-  const rebuildCoverage = (root: string): void => {
-    const group = coverageGroups.get(root);
-    if (!group) return;
-    group.combined.clear();
-    group.bitmap = new BigUint64Array(BITMAP_WORDS);
-    group.sumSizes = 0;
-    for (const member of group.members) {
-      const st = identities.get(member);
-      if (!st) continue;
-      group.sumSizes += st.keys.size;
-      for (let i = 0; i < BITMAP_WORDS; i++) {
-        group.bitmap[i] = (group.bitmap[i] as bigint) | (st.bitmap[i] as bigint);
-      }
-      for (const key of st.keys) group.combined.set(key, (group.combined.get(key) ?? 0) + 1);
-    }
+    group.sumSizes -= st.keys.size;
   };
 
   const removeIdentity = (identity: string): void => {
@@ -1138,8 +1164,11 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
       const group = chainedGroups.get(groupId);
       if (group && group.members.delete(identity)) {
         group.announcedUnique.delete(identity);
-        if (group.members.size === 0) chainedGroups.delete(groupId);
-        else rebuildChained(group);
+        unfold(group, st);
+        if (group.members.size === 0) {
+          chainedGroups.delete(groupId);
+          chainedByKindKey.get(group.kind + "\n" + group.key)?.delete(groupId);
+        }
       }
     }
     if (parent.has(identity)) {
@@ -1147,20 +1176,12 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
       const group = coverageGroups.get(root);
       if (group && group.members.delete(identity)) {
         group.announcedUnique.delete(identity);
-        if (group.members.size === 0) {
-          coverageGroups.delete(root);
-        } else {
-          if (root === identity) {
-            // Promote another member to root and re-key the aggregate.
-            const newRoot = group.members.values().next().value as string;
-            for (const member of group.members) parent.set(member, newRoot);
-            coverageGroups.delete(root);
-            coverageGroups.set(newRoot, group);
-            rebuildCoverage(newRoot);
-          } else {
-            rebuildCoverage(root);
-          }
-        }
+        // Bitmap intentionally left as a superset of the true bitmap:
+        // it is only a pre-filter (sharedBlocks==0 still implies exact
+        // intersection 0 for a superset; otherwise the exact refcount
+        // intersection runs), so merge verdicts are unchanged.
+        unfold(group, st);
+        if (group.members.size === 0) coverageGroups.delete(root);
       }
       parent.delete(identity);
     }
@@ -1185,7 +1206,7 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
       overflowDistinct: 0,
       indices: new Set<number>(),
       largestRun: 0,
-      bitmap: new BigUint64Array(BITMAP_WORDS),
+      bitmap: new Uint32Array(BITMAP_WORDS),
       lastLeaderScanSize: 0,
       lastActive: now,
       lastActiveMono: nowMono,
@@ -1229,6 +1250,7 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
     if (typeof event.budgetLimit === "number" && event.budgetLimit > 0) st.budgetLimit = event.budgetLimit;
     st.lastActive = now;
     st.lastActiveMono = nowMono;
+    refreshFeatureCache(st);
 
     if (event.type === "signup") {
       st.signupTs = now;
@@ -1262,7 +1284,7 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
         st.keys.add(key);
         newKeys.push(key);
         const block = blockOfKey(key);
-        st.bitmap[block >> 6] = (st.bitmap[block >> 6] as bigint) | (1n << BigInt(block & 63));
+        st.bitmap[block >> 5] = (st.bitmap[block >> 5] as number) | (1 << (block & 31));
         const index = safeRecordIndex(id);
         if (typeof index === "number" && Number.isFinite(index)) {
           if (!st.indices.has(index)) {
@@ -1272,6 +1294,7 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
         }
       }
       if (runDirty) recomputeLargestRun(st);
+      refreshFeatureCache(st);
       if (newKeys.length > 0) {
         for (const groupId of [st.ipGroupId, st.cohortGroupId]) {
           if (groupId === undefined) continue;
@@ -1328,7 +1351,7 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
       for (const key of newKeys) {
         agg0.combined.set(key, (agg0.combined.get(key) ?? 0) + 1);
         const block = blockOfKey(key);
-        agg0.bitmap[block >> 6] = (agg0.bitmap[block >> 6] as bigint) | (1n << BigInt(block & 63));
+        agg0.bitmap[block >> 5] = (agg0.bitmap[block >> 5] as number) | (1 << (block & 31));
       }
     }
     /*
@@ -1438,10 +1461,43 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
     return out;
   };
 
+  const snapshotOf = (group: ChainedGroup | CoverageGroup, mechanism: HerdGroupInfo["mechanism"]): HerdGroupInfo => ({
+    groupId: group.id,
+    mechanism,
+    members: [...group.members],
+    combinedCoverage: group.combined.size,
+    score: group.lastScore,
+    maxScore: group.maxScore,
+    ...(group.lastFeatures ? { features: group.lastFeatures } : {}),
+    flagged: group.flagged,
+  });
+
+  const groupsOf = (identity: string): HerdGroupInfo[] => {
+    const st = identities.get(identity);
+    const out: HerdGroupInfo[] = [];
+    if (st) {
+      const chained: ChainedGroup[] = [];
+      for (const groupId of [st.ipGroupId, st.cohortGroupId]) {
+        if (groupId === undefined) continue;
+        const group = chainedGroups.get(groupId);
+        if (group && group.members.has(identity)) chained.push(group);
+      }
+      chained.sort((a, b) => a.id - b.id);
+      for (const group of chained) out.push(snapshotOf(group, group.kind === "ip" ? "v1-ip" : "v1-cohort"));
+    }
+    const gid = parent.get(identity);
+    if (gid !== undefined) {
+      const group = coverageGroups.get(gid);
+      if (group && group.members.has(identity)) out.push(snapshotOf(group, "v2-coverage"));
+    }
+    return out;
+  };
+
   const reset = (identity?: string): void => {
     if (identity === undefined) {
       identities.clear();
       chainedGroups.clear();
+      chainedByKindKey.clear();
       parent.clear();
       coverageGroups.clear();
       return;
@@ -1449,5 +1505,13 @@ export function createHerdDetector(options: HerdDetectorOptions = {}): HerdDetec
     removeIdentity(identity);
   };
 
-  return { observe, groups, reset };
+  const _debugStats = (): ReturnType<HerdDetector["_debugStats"]> => ({
+    identities: identities.size,
+    chainedGroups: chainedGroups.size,
+    coverageGroups: coverageGroups.size,
+    largestCoverageGroup: Math.max(0, ...[...coverageGroups.values()].map((g) => g.members.size)),
+    coverageMembers: [...coverageGroups.values()].reduce((a, g) => a + g.members.size, 0),
+  });
+
+  return { observe, groups, groupsOf, reset, _debugStats };
 }

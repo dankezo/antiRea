@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea"><img src="https://img.shields.io/npm/v/@dannyphan190/anti-rea.svg" alt="npm version"></a>
   <a href="https://github.com/dankezo/antiRea/actions/workflows/ci.yml"><img src="https://github.com/dankezo/antiRea/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-2130%20total-informational" alt="tests: 2130 total"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-2143%20total-informational" alt="tests: 2143 total"></a>
 </p>
 
 <p align="center">
@@ -167,6 +167,28 @@ It is an evaluation and demo channel. Production protection still
 belongs in-process, in your own app.
 
 ## Latest release
+
+### v3.6.0 - Scale port, opt-in bounded state, membership history
+
+Default behavior is verdict-identical to 3.5.2 (paired
+mega-test 4,000 sessions: 0 diffs). The herd detector,
+fingerprint cohort and unified guard are indexed with
+incremental eviction: 10k/50k/100k-session natural workload at
+0.29/0.36/0.33 ms per session, real-human affected 0/6,200,
+0/31,000, 1/62,000. Retained heap grows ~2.7 KB/session by
+default (1M sessions in one instance is not claimed); the new
+opt-in `maxTrackedIdentities` cap bounds it (cap 10,000 at 50k
+sessions: heap 148 MB vs 263 MB, human affected unchanged),
+with the stated tradeoff that an evicted identity returning
+starts fresh. New opt-in, signal-only
+`createMembershipHistory`: a byte-budgeted membership-history
+store (Elias-Fano fingerprint leaves, ~2.32 bytes/owner,
+lazy rank-prefix index) answering "was this owner present at
+scan N" with a measured absent false-yes rate of 6.5e-6 to
+1.25e-5 - a signal, never proof, and nothing in the guard
+consults it. Recycle ids only after its horizon or epoch
+them. The 600-session real-host shadow gate is still unmet;
+nothing here is described as blocking REA or Scrapling.
 
 ### v3.5.0 - Unified guard and signal layer
 
@@ -350,8 +372,25 @@ python -m playwright install chromium firefox webkit
 python benchmark/run_all.py --browsers chromium,firefox,webkit --iterations 5
 ```
 
-Working on the repo itself: `npm run check` compiles, runs **2130
-automated tests** (2128 passing, none failing, 2 skipped) and
+The 3.6.0 scale numbers (paired 3.5.2 vs 3.6.0 verdict identity
+at 4,000 sessions, the 10k/50k/100k ladder, heap unbounded vs
+`maxTrackedIdentities` capped, and a 3-point mutation
+spot-check) reproduce from this tree:
+
+```bash
+npm run build
+node --expose-gc --max-old-space-size=3072 scripts/measure-360.cjs
+```
+
+The script header documents its two external inputs (the seeded
+human-traffic-sim 0.7.0 population and the published 3.5.2
+baseline package) and how to fetch each; the recorded run is
+`docs/measure-360-results.json`. Diff counts, human-affected
+counts and yields are deterministic at seed 42; wall time and
+heap are machine-dependent.
+
+Working on the repo itself: `npm run check` compiles, runs **2143
+automated tests** (2141 passing, none failing, 2 skipped) and
 performs static checks. Scan a public build before deploying with
 `node scripts/run-audit.cjs /path/to/dist` or
 `python3 scripts/verify-build.py /path/to/dist`.

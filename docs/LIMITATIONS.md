@@ -230,3 +230,20 @@ No shipped antiRea module issues a proof-of-work difficulty: step-up proofs veri
   unified guard group budget (lab herd 300 -> 150); its worst
   case, a shared fingerprint with tripped decoys, bounds a
   legitimate group at 150 too.
+- Membership history (`createMembershipHistory`, 3.6.0) is a
+  signal, never proof: answers are 24-bit fingerprint answers
+  with a measured absent-owner false-yes rate of 6.5e-6 to
+  1.25e-5 in lab, the window depends on scan size and churn
+  (111 scans at the lab geometry, not a time guarantee), state
+  is in-memory with no persistence, and no real-traffic
+  false-positive rate has been measured. An id recycled inside
+  the window reads as previously seen (eval yes@lag100 0.0511,
+  bracket 0.0630); recycle only after the horizon or epoch ids.
+  CNH-35 remains ADVISORY. Nothing in the unified guard
+  consults this store.
+- Bounded state (`maxTrackedIdentities`, 3.6.0) is opt-in and
+  off by default: unbounded retained heap grows ~2.7 KB per
+  session and 1,000,000 sessions in one instance is not
+  claimed. With a cap, an evicted identity that returns starts
+  fresh (verify allowance and already-served exemption reset),
+  and group-level served state is not evicted by the cap.

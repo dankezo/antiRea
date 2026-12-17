@@ -1,5 +1,96 @@
 # Changelog
 
+## 3.6.0 - 2026-12-17
+
+The scale and membership-history release. Default behavior is
+verdict-identical to 3.5.2 (paired mega-test 4,000 sessions, seed
+42: 0 diffs; randomized differential suites 3/3 identical). The
+600-session real-host shadow gate is still unmet. Nothing in
+this release is described as blocking REA or Scrapling, and the
+Scrapling data-plane loss stands.
+
+- **Scale port (herd detector, fingerprint cohort, unified
+  guard):** incremental eviction replaces whole-group rebuilds
+  past the 2,000-identity herd cap (the old `rebuildCoverage`
+  path was 85% of CPU in the profiled natural workload);
+  chained groups, coverage groups and fingerprint cohorts are
+  indexed; per-identity feature terms are cached at observe
+  time. Measured on the mega-test natural workload (seed 42):
+  paired 4,000 sessions identical, wall 65.1 s (3.5.2 arm) to
+  19.6 s (3.6.0 arm) in the recorded run; ladder 10k/50k/100k
+  sessions at 0.29/0.36/0.33 ms per session, real-human
+  affected 0/6,200, 0/31,000, 1/62,000 (0.0016%, 95% CI upper
+  0.0079%). Per-class yield at 100k: naive 74.0%, headless
+  91.9%, adaptive 98.9%, herd 98.0%, form abuse 100%, AI agent
+  100%, good bots 100% (monitor class requested 0 records).
+  The adaptive/AI small-dataset result is unchanged: on a
+  600-record dataset they still take 600/600.
+- **Opt-in bounded state (`maxTrackedIdentities`, default 0 =
+  unbounded, exactly the pre-3.6.0 behavior):** retained heap
+  grows ~2.7 KB per session unbounded (164 MB at 10k, 263 MB
+  at 50k, 405 MB at 100k after GC, harness included); a
+  1,000,000-session single instance extrapolates to ~2.8 GB
+  and is NOT claimed. With a positive cap the guard
+  LRU-evicts least-recently-active identities across its maps,
+  the herd detector, the fingerprint cohort and accounting;
+  measured cap 10,000 at 50k sessions: heap 148 MB vs 263 MB
+  unbounded, 0.31 vs 0.36 ms per session, human affected
+  unchanged 0/31,000. Tradeoff, stated plainly: an evicted
+  identity that returns starts fresh - its verify allowance
+  and already-served exemption reset. Size the cap past your
+  refill horizon or shard by identity at the host. Group-level
+  served state is not evicted by the cap.
+- **Membership history (`createMembershipHistory`, opt-in,
+  signal-only):** the CNH-29/30R/31/34/36 lab chain as a
+  bounded membership-history store - hash-partitioned leaves
+  (<=192 owners), sorted 24-bit fingerprints Elias-Fano
+  encoded (~2.32 bytes/owner measured in lab), content-deduped
+  chunks, per-leaf delta chains, byte-budget horizon eviction,
+  rank-prefix index built lazily per chunk and LRU-cached
+  (lab lazy-cold query p95 23.5-38.4 microseconds). Nothing in
+  the unified guard consults it; it carries no consequence.
+  Answers are fingerprint answers: absent-owner false-yes
+  measured 6.5e-6 to 1.25e-5 in lab, never an exact membership
+  proof. CNH-35 remains ADVISORY (churn window 111 scans, one
+  calibration probe touched its threshold). CNH-32 was
+  KILL-lab and is not ported. Host contract from CNH-36: an id
+  recycled within the window reads as previously seen (eval
+  yes@lag100 0.0511, bracket 0.0630 - the duty-cycle
+  coefficient is corrected to these measured values in
+  `MEMBERSHIP_HISTORY_RECYCLE_MODEL`); recycle ids only after
+  the horizon (`horizonSeq()`), or epoch them. After the
+  horizon the measured read rate is 9.3e-6.
+- **Verification:** suite 2,143 tests / 2,141 pass / 0 fail /
+  2 skipped (3.5.2: 2,128 pass; delta is exactly 13 new tests
+  in `tests/scale-indexed-360.test.cjs` and
+  `tests/membership-history-360.test.cjs`). Mutation
+  spot-check 3/3 killed (eviction refcount, Elias-Fano exact
+  match, bound cap). All scale numbers above are reproducible
+  from this tree: `npm run build`, then
+  `node --expose-gc --max-old-space-size=3072
+  scripts/measure-360.cjs` (paired diff and wall, ladder,
+  heap unbounded vs capped, mutation spot-check; population
+  from human-traffic-sim 0.7.0 and the 3.5.2 baseline package,
+  resolution and fetch instructions in the script header).
+  Recorded run: `docs/measure-360-results.json` (2026-12-17,
+  Node v24.22.1, linux x64). Diff counts, human-affected
+  counts and yields are deterministic at seed 42; wall and
+  heap are machine-dependent. antirea-range gate PASS in full,
+  live leg included, against the 3.6.0 dist (range/gate/twin
+  SDK path is now ANTIREA_SDK_DIR-configurable, defaulting to
+  the previous pin): Gate 0 suite, Gate 1 FP cells, Gate 2
+  detection cells, Gate 2.5 golden equivalence (4/4, mutation
+  self-proof caught), Gate 3 live legit baseline with
+  activity-phase and herd-phase silent. REALTEST twin arms
+  run against 3.6.0 (catalog, 500 records, seed 42):
+  fairness 14/14 both arms; legit baseline 12 sessions /
+  73 requests / 0 blocked; single-identity harvest stopped
+  at exactly 150 records (HTTP 429) vs 500/500 undefended;
+  scripted walk agent rotating identities drained 500/500
+  with 4 identities (150/150/150/50) - the known rotation
+  limit, unchanged from the frozen baseline. No REA scan
+  was run (REA scanning stopped 2026-11-20).
+
 ## 3.5.2 - 2026-12-15
 
 Docs-only patch. No behavior or API change.

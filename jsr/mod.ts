@@ -20,7 +20,7 @@
  * @module
  */
 
-import * as api from "npm:@dannyphan190/anti-rea@3.5.2";
+import * as api from "npm:@dannyphan190/anti-rea@3.6.0";
 
 /**
  * The lab's 800 ms line, exported as a DESCRIPTIVE REFERENCE ONLY.
@@ -616,6 +616,13 @@ export const MAX_SUBNET_BAN_MS: typeof api.MAX_SUBNET_BAN_MS = api.MAX_SUBNET_BA
  * values, in the NV-2 style of the cursor caps.
  */
 export const MAX_TOKEN_BINDING_LENGTH: typeof api.MAX_TOKEN_BINDING_LENGTH = api.MAX_TOKEN_BINDING_LENGTH;
+/**
+ * Measured id-recycle model (CNH-36, tenure keep 0.9): probability a
+ * recycled id reads its predecessor's history at lag 100. Use these
+ * duty-cycle-corrected values; the earlier 0.003-0.020 documentation
+ * band under-predicted the bracket arm and is superseded.
+ */
+export const MEMBERSHIP_HISTORY_RECYCLE_MODEL: typeof api.MEMBERSHIP_HISTORY_RECYCLE_MODEL = api.MEMBERSHIP_HISTORY_RECYCLE_MODEL;
 /** Named error thrown for every invalid missing-mass input. */
 export const MissingMassError: typeof api.MissingMassError = api.MissingMassError;
 /** Base threshold (source BAN_THRESHOLD 50). */
@@ -2243,6 +2250,11 @@ export const createIpDenyTable: typeof api.createIpDenyTable = api.createIpDenyT
 export const createLifecycleCohortSignal: typeof api.createLifecycleCohortSignal = api.createLifecycleCohortSignal;
 /** Creates a lineage watch. */
 export const createLineageWatch: typeof api.createLineageWatch = api.createLineageWatch;
+/**
+ * Create a bounded membership-history store. Signal only; see the
+ * module header for the recycle/epoch host contract.
+ */
+export const createMembershipHistory: typeof api.createMembershipHistory = api.createMembershipHistory;
 /** Creates a missing mass signal. See {@link MissingMassSignalInstance} for the returned surface. */
 export const createMissingMassSignal: typeof api.createMissingMassSignal = api.createMissingMassSignal;
 /**
@@ -7825,6 +7837,14 @@ export type LocalBan = api.LocalBan;
 export type Lone780Component = api.Lone780Component;
 /** Luminance image type from the screenshot watermark YDCT module. */
 export type LuminanceImage = api.LuminanceImage;
+/** Result of a membership query at a scan sequence. */
+export type MembershipAnswer = api.MembershipAnswer;
+/** Bounded membership-history store; see module header for semantics. */
+export type MembershipHistory = api.MembershipHistory;
+/** Options for {@link createMembershipHistory}. */
+export type MembershipHistoryOptions = api.MembershipHistoryOptions;
+/** Store statistics for scale/memory measurement. */
+export type MembershipHistoryStats = api.MembershipHistoryStats;
 /** Options for a mint cursor. */
 export type MintCursorOptions = api.MintCursorOptions;
 /** Options for a mint cursor V2. */
