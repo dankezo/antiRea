@@ -428,7 +428,7 @@ Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) and
 [SECURITY.md](.github/SECURITY.md) before opening a pull request
 or a vulnerability report.
 
-**Project funding:** [Support the maintainer](https://www.paypal.com/paypalme/dannyphan190)
+**Project funding:** [Support the maintainer](https://ko-fi.com/dankezo)
 (optional; never necessary to use).
 
 <p>
