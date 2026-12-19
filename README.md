@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea"><img src="https://img.shields.io/npm/v/@dannyphan190/anti-rea.svg" alt="npm version"></a>
   <a href="https://github.com/dankezo/antiRea/actions/workflows/ci.yml"><img src="https://github.com/dankezo/antiRea/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-2143%20total-informational" alt="tests: 2143 total"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-2158%20total-informational" alt="tests: 2158 total"></a>
 </p>
 
 <p align="center">
@@ -167,6 +167,58 @@ It is an evaluation and demo channel. Production protection still
 belongs in-process, in your own app.
 
 ## Latest release
+
+### v3.7.0 - Wait-cursor stream guard: stateless overflow, network-bound tokens
+
+One new opt-in module, `createWaitCursorStreamGuard`; default
+behavior is verdict-identical to 3.6.0 (paired regression, 4,000
+sessions, 0 diffs). For hosts serving an ordered event/record
+stream per identity: concurrent reading sessions are capped
+(default 8 slots, pin budget 4), presenting the pending cursor
+ACKs the batch, and when session-spam would evict a reader that
+already ACKed, creation instead returns a signed stateless
+overflow token that takes no server slot. Overflow, slot-cursor
+and resume tokens bind the server-observed network bucket (IPv4
+/24, IPv6 /56) inside the HMAC, so a token leaked to another
+network is rejected (lab 400/400, 0 events leaked), while
+rotation inside the same /24 keeps working. Shadow by default
+(bucket mismatches surface as `wouldReject` signals, delivery
+continues); enforce is explicit host opt-in.
+
+```ts
+import { createWaitCursorStreamGuard } from "@dannyphan190/anti-rea";
+
+const streams = createWaitCursorStreamGuard({
+  secret: process.env.ANTIREA_SECRET as string, // >= 16 chars, server-side only
+  // mode: "enforce", // default "shadow": observe first, then opt in
+});
+
+// sourceIp must be server-observed (or from an authenticated
+// proxy), never a client-claimed forwarded-for header.
+const open = streams.openSession(identity, sourceIp);
+if (open?.kind === "overflow") {
+  const poll = streams.pollOverflow(identity, open.token!, sourceIp, streamLength);
+  if (!poll.rejected) send(events.slice(poll.from, poll.to), poll.pending);
+} else if (open) {
+  const poll = streams.pollSlot(identity, open.sessionId, open.cursor!, streamLength, sourceIp);
+  if (!poll.rejected) send(events.slice(poll.from, poll.to), poll.nextCursor);
+}
+// After a network change: rebind only when the host authenticated
+// the identity through normal auth; token possession alone is
+// always rejected (streams.rebind(identity, token, ip, false) is null).
+```
+
+Limits, stated plainly: a token leaked and used inside the same
+/24 still works until expiry (lab: 80 distinct events leaked) -
+binding bounds cross-network replay, it does not make a leaked
+token safe, and stateless tokens cannot be revoked before
+expiry. Same-identity attackers are indistinguishable and
+multi-identity attackers are the layer above. Tick geometry is
+lab synthetic, not wall-clock anchored. The 600-session
+real-host shadow gate is still unmet; nothing here is described
+as blocking REA or Scrapling, and no absolute-blocking or 0%
+real-user claim is made. Suite: 2,158 tests, 2,156 pass, 0 fail,
+2 skipped.
 
 ### v3.6.0 - Scale port, opt-in bounded state, membership history
 
@@ -389,8 +441,8 @@ baseline package) and how to fetch each; the recorded run is
 counts and yields are deterministic at seed 42; wall time and
 heap are machine-dependent.
 
-Working on the repo itself: `npm run check` compiles, runs **2143
-automated tests** (2141 passing, none failing, 2 skipped) and
+Working on the repo itself: `npm run check` compiles, runs **2158
+automated tests** (2156 passing, none failing, 2 skipped) and
 performs static checks. Scan a public build before deploying with
 `node scripts/run-audit.cjs /path/to/dist` or
 `python3 scripts/verify-build.py /path/to/dist`.

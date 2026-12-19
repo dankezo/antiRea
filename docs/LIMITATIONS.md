@@ -247,3 +247,22 @@ No shipped antiRea module issues a proof-of-work difficulty: step-up proofs veri
   claimed. With a cap, an evicted identity that returns starts
   fresh (verify allowance and already-served exemption reset),
   and group-level served state is not evicted by the cap.
+- Wait-cursor stream guard (`createWaitCursorStreamGuard`,
+  3.7.0, HKS-01 V-OVERFLOW + V-BIND-NET):
+  overflow tokens are stateless bearer tokens bound to the
+  server-observed network bucket (IPv4 /24, IPv6 /56). A token
+  leaked and used inside the same bucket still works until
+  expiry (lab: 400/400 succeeded, 80 distinct events leaked);
+  binding only stops cross-bucket replay (lab 400/400
+  rejected). Rebind after a bucket change requires host
+  authentication of the identity; token-only rebind is
+  rejected, and without host auth the recovery guarantee does
+  not transfer. The bucket must come from a server-observed or
+  authenticated-proxy source, never a client-claimed header.
+  Old-token replay replays at most one batch per presentation
+  and stateless tokens cannot be revoked before expiry.
+  Same-identity attackers are indistinguishable and
+  multi-identity attackers are the layer above. Shadow by
+  default, enforce opt-in; tick geometry is lab synthetic, not
+  wall-clock anchored, and the 600-session real-host shadow
+  gate remains unmet.

@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@dannyphan190/anti-rea"><img src="https://img.shields.io/npm/v/@dannyphan190/anti-rea.svg" alt="npm version"></a>
   <a href="https://github.com/dankezo/antiRea/actions/workflows/ci.yml"><img src="https://github.com/dankezo/antiRea/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-2130%20total-informational" alt="tests: 2130 total"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-2158%20total-informational" alt="tests: 2158 total"></a>
 </p>
 
 <p align="center">
@@ -306,7 +306,7 @@ python benchmark/run_all.py --browsers chromium,firefox,webkit --iterations 5
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) 和
 [SECURITY.md](.github/SECURITY.md)。
 
-**项目资助：** [支持维护者](https://ko-fi.com/dankezo)
+**项目资助：** [支持维护者](https://www.paypal.com/paypalme/dannyphan190)
 （可选；使用本项目从不以此为必要条件）。
 
 <p>

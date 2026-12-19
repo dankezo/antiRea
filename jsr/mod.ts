@@ -20,7 +20,7 @@
  * @module
  */
 
-import * as api from "npm:@dannyphan190/anti-rea@3.6.0";
+import * as api from "npm:@dannyphan190/anti-rea@3.7.0";
 
 /**
  * The lab's 800 ms line, exported as a DESCRIPTIVE REFERENCE ONLY.
@@ -2442,6 +2442,11 @@ export const createVerificationGrace: typeof api.createVerificationGrace = api.c
 export const createVerifyGate: typeof api.createVerifyGate = api.createVerifyGate;
 /** Creates a vote brigading signal. See {@link VoteBrigadingSignalInstance} for the returned surface. */
 export const createVoteBrigadingSignal: typeof api.createVoteBrigadingSignal = api.createVoteBrigadingSignal;
+/**
+ * Create a wait-cursor stream guard. Shadow by default; see the
+ * module header for the rebind-auth and bucket-source contracts.
+ */
+export const createWaitCursorStreamGuard: typeof api.createWaitCursorStreamGuard = api.createWaitCursorStreamGuard;
 /** Creates a watchlist signal. See {@link WatchlistSignalInstance} for the returned surface. */
 export const createWatchlistSignal: typeof api.createWatchlistSignal = api.createWatchlistSignal;
 /** Creates a web bot auth verifier. See {@link WebBotAuthVerifier} for the returned surface. */
@@ -3637,6 +3642,8 @@ export const visualChannelClaim: typeof api.visualChannelClaim = api.visualChann
  * Returns null for non-finite or negative volumes (no stratum can be claimed).
  */
 export const volumeStratumOf: typeof api.volumeStratumOf = api.volumeStratumOf;
+/** Network bucket for binding: IPv4 /24, IPv6 /56, else "unknown". */
+export const waitCursorBucketOf: typeof api.waitCursorBucketOf = api.waitCursorBucketOf;
 /** The payload a worked-example decoy endpoint serves: the example with its (contradicting) served total. */
 export const workedExamplePayload: typeof api.workedExamplePayload = api.workedExamplePayload;
 /** AC25 pooled watermark type from the value watermark AC25 module. */
@@ -10844,6 +10851,16 @@ export type VoteBrigadingResult = api.VoteBrigadingResult;
 export type VoteBrigadingSignalInstance = api.VoteBrigadingSignalInstance;
 /** Point-in-time snapshot of the vote brigading state. */
 export type VoteBrigadingSnapshot = api.VoteBrigadingSnapshot;
+/** A newly opened stream session: slot-backed or stateless overflow. */
+export type WaitCursorOpen = api.WaitCursorOpen;
+/** Options for {@link createWaitCursorStreamGuard}. */
+export type WaitCursorOptions = api.WaitCursorOptions;
+/** Result of one poll: an authorized [from, to) range, or a rejection. */
+export type WaitCursorPoll = api.WaitCursorPoll;
+/** Guard statistics for state-bound measurement. */
+export type WaitCursorStats = api.WaitCursorStats;
+/** Wait-cursor stream guard; see module header for semantics and limits. */
+export type WaitCursorStreamGuard = api.WaitCursorStreamGuard;
 /** Watchlist evaluation type from the watchlist signal module. */
 export type WatchlistEvaluation = api.WatchlistEvaluation;
 /** Event emitted by the watchlist. */

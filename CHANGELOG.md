@@ -1,5 +1,81 @@
 # Changelog
 
+## 3.7.0 - 2026-12-19
+
+The wait-cursor stream release. One new opt-in module,
+`createWaitCursorStreamGuard` (HKS-01: V-OVERFLOW C1842 PASS-lab +
+V-BIND-NET C1846 PASS-lab); nothing else changes behavior. Default
+behavior is verdict-identical to 3.6.0 (paired regression against
+the published 3.6.0 package, 4,000 sessions, 0 diffs), the unified
+guard still defaults to shadow mode, and the new module is itself
+shadow by default with enforce as explicit host opt-in. The
+600-session real-host shadow gate is still unmet. Nothing in this
+release is described as blocking REA or Scrapling, and no absolute
+blocking or 0% real-user claim is made.
+
+- **Wait-cursor stream guard (`createWaitCursorStreamGuard`,
+  opt-in):** for hosts serving an ordered event/record stream per
+  identity. Concurrent reading sessions are capped (slot cap 8,
+  pin budget 4 by default); presenting the pending cursor is the
+  ACK that advances the high-water mark, so a client cannot skip
+  ahead of what it acknowledged. ACKed readers pin within the
+  budget and newborn sessions are briefly protected, so
+  session-spam cannot evict a legit reader that is making
+  progress, and an attacker ACKing one batch per session cannot
+  pin every slot either: when the cap is full and the next
+  eviction victim would be an ACKed-but-unpinned reader, creation
+  instead returns a signed stateless overflow token and takes no
+  server slot. Lab: the legit overflow reader completed during
+  100 ACK-all refill attempts (dup 0, resume 0), burst creation
+  stayed 20/20 immediate, replay of an old token replays at most
+  one batch per presentation (lab max 10 events), and server
+  state stayed capped and unchanged under 100,000 spam creations.
+  The host owns the event store: polls return an authorized
+  [from, to) sequence range and the host slices its own stream.
+  Nothing in the unified guard consults this module.
+- **Network-bucket binding (V-BIND-NET):** overflow, slot-cursor
+  and resume tokens bind the server-observed source bucket (IPv4
+  /24, IPv6 /56; IPv4-mapped IPv6 normalized in dotted and hex
+  forms, zone ids stripped) inside the HMAC, together with route
+  class and epoch. A leaked token presented from another bucket
+  is rejected with no events and no pending token (lab 400/400
+  rejected, 0 leaked, legit reader unaffected; the paired bearer
+  token leaked 80 distinct events). Rotation inside the same /24
+  keeps working (20/20). Recovery after a bucket change goes
+  through `rebind`, which requires the host to have authenticated
+  the identity through its normal auth: token-only rebind always
+  returns null (lab 20/20 rejected), authenticated rebind
+  recovered 20/20 with 0 lost. If the host cannot require auth
+  for rebind, the recovery guarantee does not transfer. The
+  bucket must come from a server-observed or authenticated-proxy
+  source; trusting a client-claimed forwarded-for header makes
+  the binding meaningless. In enforce mode an unparseable source
+  address fails closed (`bucket-unknown`) instead of binding
+  vacuously; in shadow mode bucket mismatches surface as
+  `wouldReject` signals while delivery continues.
+- **Limits, stated plainly:** a token leaked and used inside the
+  same /24 still works until expiry (lab 400/400 succeeded, 80
+  distinct events leaked), exactly like a bearer token. Binding
+  bounds cross-network token replay; it does not make a leaked
+  token safe. Stateless overflow tokens cannot be revoked before
+  expiry. Attackers sharing the legit identity are
+  indistinguishable, and per-identity caps do not stop
+  multi-identity attackers (that is the layer above). Tick
+  geometry (overflow TTL, pin idle window) is lab synthetic and
+  not yet anchored to wall-clock traffic. The 600-session
+  real-host shadow gate remains unmet, so real-traffic
+  false-positive behavior is unmeasured: run shadow first and
+  read the signals before enabling enforce.
+- **Verification:** suite 2,158 tests / 2,156 pass / 0 fail /
+  2 skipped (3.6.0: 2,143 total; delta is exactly the 15 new
+  tests in `tests/wait-cursor-overflow.test.cjs`), plus the
+  static audit in `npm run check`. Mutation spot-check: disabling
+  the bucket-mismatch reject makes 2 tests fail. Paired
+  regression vs published 3.6.0 (`scripts/measure-360.cjs`,
+  baseline arm pointed at 3.6.0): 4,000 sessions, 0 diffs.
+  Release gate on the local range: PASS. REALTEST with REA
+  itself was not run for this release.
+
 ## 3.6.0 - 2026-12-17
 
 The scale and membership-history release. Default behavior is

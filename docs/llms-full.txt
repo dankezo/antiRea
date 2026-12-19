@@ -19,8 +19,8 @@ Everything is advisory: antiRea measures and reports, the host application decid
 - Package: https://www.npmjs.com/package/@dannyphan190/anti-rea
 - Source: https://github.com/dankezo/antiRea
 - Landing: https://antirea.dannyphan.me
-- Current version: 3.5.0
-- Tests: 2130 automated tests (2128 passing, 2 skipped)
+- Current version: 3.7.0
+- Tests: 2158 automated tests (2156 passing, 2 skipped)
 
 ## Key modules and capabilities (from canonical listing copy)
 
@@ -30,6 +30,7 @@ Everything is advisory: antiRea measures and reports, the host application decid
 - Canary traps
 - Python/FastAPI quota-guard port
 - Coordinated-cohort signal family (advisory, names nobody until a cohort confirms): herd phase, herd tightness, seat occupancy, activity phase, vote brigading, room hopping, reconnect storms
+- createWaitCursorStreamGuard (new in 3.7.0, opt-in, shadow by default): wait-cursor stream sessions with stateless overflow tokens bound to the server-observed network bucket (IPv4 /24, IPv6 /56); same-bucket leaked token still works until expiry, rebind requires host authentication, 600-session real-host shadow gate unmet
 - createRoomGuard (new in 2.8.0): combines the room signal family with occupancy pressure laws into one guard that recommends step-up only for new joins
 - Evidence layer (new in 2.8.0):
   - CS-02: config provenance hashes

@@ -1,0 +1,2 @@
+antiRea 3.7.0: opt-in wait-cursor stream guard (shadow default, enforce opt-in). Session-spam cannot evict a progressing reader; overflow goes stateless, tokens bind the server-observed /24 or /56 bucket. Cross-/24 leaked token 400/400 blocked; same-/24 leak still works until expiry. 600-session shadow gate unmet, no absolute claims. 2,156 tests pass, paired 4,000 diffs=0, gate 17/17.
+https://github.com/dankezo/antiRea
