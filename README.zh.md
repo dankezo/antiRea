@@ -4,6 +4,8 @@
 
 <h1 align="center">antiRea</h1>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-dankezo-antirea-070b507c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-dankezo-antirea-070b507c)
+
 <p align="center">
   <strong>Build it. Ship it. Keep it yours.</strong>
 </p>
