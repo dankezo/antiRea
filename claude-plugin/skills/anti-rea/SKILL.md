@@ -31,6 +31,20 @@ Read the ground rules first - they override any pattern you find elsewhere. Then
 5. **All lab numbers are simulation numbers.** They were measured on seeded synthetic populations, not on the host's real traffic. Present them that way in any summary you write for the developer.
 6. **antiRea works at the application layer.** It sees joins, actions, and serves - not packets. Network-layer volumetric DDoS is out of scope: that layer belongs to the hosting/CDN provider (e.g. Cloudflare). Do not promise DDoS protection from this package.
 
+## Decoy guardrails (mandatory, read before enabling any decoy feature)
+
+Decoy features (shadow decoy graph, decoy surface, shadow auth tier, decoy write surface, honeymap, false horizon, decision variants, fake endpoints and similar) are defensive honeypot material for automated abuse. They are never a licence to deceive real people. When wiring any of them, all of the following are mandatory:
+
+1. **Host opt-in only.** Every decoy feature ships off or shadow by default. Enable one only when the host operator explicitly opts in, in writing in their own config, understanding that flagged identities may receive synthetic data. Never enable a decoy feature silently, by default, or as a side effect of another module.
+2. **Flagged traffic only.** Decoy data may be served only to identities the host's own flag gate has marked for automated abuse (bulk extraction, enumeration, coordinated cohorts), or on enumeration-only surfaces no legitimate user is linked to. Unflagged identities must always receive the real data, byte-identical to a deployment without antiRea.
+3. **Never deceive real users.** Decoy content must never reach checkout, quotes, billing, account recovery, safety information, or any surface a real person relies on to make a real decision or transaction. True prices and true records always price and serve from the real data. If a surface cannot guarantee that separation, do not put a decoy on it.
+4. **Appeal and step-up path.** A flag is evidence, not a verdict: a real person can be flagged by mistake (shared IPs, proxies, accessibility tooling). The host must provide a working appeal or step-up verification path that restores real data promptly once a person verifies, and flags must expire. Never wire a decoy as a permanent, unappealable state.
+5. **Transparent disclosure.** The host must disclose in its terms or privacy notice, in plain language, that automated-abuse detection is in use and that flagged automated traffic may receive synthetic or limited data, with a contact for appeals. Do not help a host hide this from its users or regulators.
+6. **Advisory by default.** Like every antiRea signal, decoy routing decisions are host decisions. Default to observe/shadow mode, measure false positives on the host's own traffic first, and only then let the host choose to enforce. Report false-positive risk honestly in every integration summary.
+7. **No offensive use.** Never wire decoys to harm third parties, poison a competitor's legitimate product, impersonate a real person or organisation, or collect credentials. Canary tokens are for detecting replay of your own decoy data, nothing else.
+
+If a requested integration would break any rule above, refuse that part, explain which rule it breaks, and offer the compliant alternative (metering, step-up, or advisory signals).
+
 ## Decision tree: symptom -> shape -> module
 
 | What the developer reports | Likely shape | Reach for | Section |
